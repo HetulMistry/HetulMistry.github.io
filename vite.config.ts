@@ -5,7 +5,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import path from "path";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -21,9 +21,15 @@ export default defineConfig({
       filename: "stats.html",
     }),
   ],
-  // The proxy configuration was causing an infinite loop during local
-  // development because requests to `/api/*` were being proxied back to
-  // the same dev server.  Vercel dev already serves the API functions
-  // under `/api`, so the proxy is unnecessary and leads to hanging
-  // requests.  Removing the proxy restores the expected behaviour.
-});
+  // Only proxy /api/* when running `npm run dev:mock` (`vite --mode mock`).
+  // `vercel dev` serves /api/* natively, so enabling this unconditionally would loop.
+  ...(mode === "mock"
+    ? {
+        server: {
+          proxy: {
+            "/api": "http://localhost:3000",
+          },
+        },
+      }
+    : {}),
+}));
