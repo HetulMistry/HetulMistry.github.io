@@ -1,132 +1,154 @@
+import { useState } from "react";
 import { m } from "framer-motion";
-import { useEffect, useRef } from "react";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { waapi } from "animejs/waapi";
+import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
 
 const socials = [
   {
     label: "Email",
-    icon: <Mail size={20} />,
+    detail: portfolioData.personal.email,
+    icon: <Mail size={19} className="text-sky-400" />,
     href: `mailto:${portfolioData.personal.email}`,
+    spotlight: "rgba(56, 189, 248, 0.14)",
   },
   {
     label: "GitHub",
-    icon: <FaGithub size={20} />,
+    detail: `@${portfolioData.personal.githubUsername}`,
+    icon: <FaGithub size={19} className="text-white" />,
     href: portfolioData.personal.githubProfileUrl,
+    spotlight: "rgba(255, 255, 255, 0.1)",
   },
   {
     label: "LinkedIn",
-    icon: <FaLinkedin size={20} />,
+    detail: "in/hetulmistry",
+    icon: <FaLinkedin size={19} className="text-sky-300" />,
     href: portfolioData.personal.linkedinUrl,
+    spotlight: "rgba(56, 189, 248, 0.14)",
   },
 ];
 
-export default function Contact() {
-  const cardsRef = useRef<HTMLDivElement>(null);
+export default function Contact({ embedded = false }: { embedded?: boolean }) {
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
-  useEffect(() => {
-    // Anime.js WAAPI: glow border animation on social cards hover
-    if (cardsRef.current) {
-      const cards = cardsRef.current.querySelectorAll<HTMLElement>(".social-card");
-      cards.forEach((card) => {
-        card.addEventListener("mouseenter", () => {
-          waapi.animate(card, {
-            boxShadow: [
-              "0 0 0px 0px rgba(56, 189, 248, 0)",
-              "0 0 20px 2px rgba(56, 189, 248, 0.25)",
-            ],
-            duration: 300,
-            ease: "out(3)",
-          });
-        });
-        card.addEventListener("mouseleave", () => {
-          waapi.animate(card, {
-            boxShadow: [
-              "0 0 20px 2px rgba(56, 189, 248, 0.25)",
-              "0 0 0px 0px rgba(56, 189, 248, 0)",
-            ],
-            duration: 400,
-            ease: "out(2)",
-          });
-        });
-      });
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(portfolioData.personal.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // ignore clipboard errors
     }
-  }, []);
+  };
+
+  const inner = (
+    <div className={embedded ? "p-6" : "mx-auto max-w-7xl px-6"}>
+      <m.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className={`relative grid gap-8 ${
+          embedded
+            ? "lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
+            : "border-y border-white/10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
+        }`}
+      >
+        <div className="relative flex items-center gap-6">
+          <div>
+            <span className="section-kicker">
+              // {portfolioData.contact.title}
+            </span>
+            <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold leading-tight text-white sm:text-3xl">
+              {portfolioData.contact.heading}
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400 sm:text-base sm:leading-7">
+              {portfolioData.contact.description}
+            </p>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="mt-5 inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3.5 py-2 font-mono text-xs text-slate-300 transition hover:border-sky-400/35 hover:text-white"
+            >
+              {copiedEmail ? (
+                <>
+                  <Check size={13} className="text-emerald-400" />
+                  <span className="text-emerald-300">
+                    Copied {portfolioData.personal.email}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Copy size={13} className="text-sky-400" />
+                  <span>Copy {portfolioData.personal.email}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {!embedded && (
+            <Section3DAnchor
+              section="contact"
+              domId="contact-3d-anchor"
+              label="// DEPLOYMENT RELAY"
+              className="h-44 w-44 shrink-0 xl:flex"
+            />
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {socials.map((social) => (
+            <a
+              key={social.label}
+              href={social.href}
+              target={social.label === "Email" ? undefined : "_blank"}
+              rel={social.label === "Email" ? undefined : "noreferrer"}
+              className="block"
+            >
+              <SpotlightCard
+                spotlightColor={social.spotlight}
+                className="group h-full rounded-lg p-5 text-slate-300 hover:-translate-y-0.5 hover:border-sky-400/35 hover:text-white"
+              >
+                <div className="flex items-center justify-between">
+                  {social.icon}
+                  <ArrowUpRight
+                    size={16}
+                    className="text-slate-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-300"
+                  />
+                </div>
+                <span className="mt-5 block font-semibold text-white">
+                  {social.label}
+                </span>
+                <span className="mt-0.5 block truncate font-mono text-[11px] text-slate-500">
+                  {social.detail}
+                </span>
+              </SpotlightCard>
+            </a>
+          ))}
+        </div>
+      </m.div>
+    </div>
+  );
+
+  if (embedded) return inner;
 
   return (
     <>
       <section id="contact" className="section-shell">
-        <div className="mx-auto max-w-7xl px-6">
-          <m.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            variants={{
-              hidden: { opacity: 0, y: 24 },
-              visible: { 
-                opacity: 1, 
-                y: 0, 
-                transition: { 
-                  duration: 0.5,
-                  staggerChildren: 0.1,
-                  delayChildren: 0.2
-                } 
-              }
-            }}
-            className="grid gap-10 border-y border-white/10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
-          >
-            <div>
-              <span className="section-kicker">{portfolioData.contact.title}</span>
-              <h2 className="mt-3 max-w-2xl font-[Space_Grotesk] text-4xl font-semibold leading-tight text-white sm:text-5xl">
-                {portfolioData.contact.heading}
-              </h2>
-              <p className="mt-5 max-w-xl text-base leading-7 text-slate-400">
-                {portfolioData.contact.description}
-              </p>
-            </div>
-
-            <div ref={cardsRef} className="grid gap-3 sm:grid-cols-3">
-              {socials.map((social) => (
-                <m.a
-                  key={social.label}
-                  href={social.href}
-                  target={social.label === "Email" ? undefined : "_blank"}
-                  rel={social.label === "Email" ? undefined : "noreferrer"}
-                  variants={{
-                    hidden: { opacity: 0, y: 16 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-                  }}
-                  className="social-card surface-card group rounded-lg p-5 text-slate-300 transition hover:text-white"
-                >
-                  <div className="flex items-center justify-between">
-                    {social.icon}
-                    <ArrowUpRight
-                      size={16}
-                      className="text-slate-500 transition group-hover:text-white"
-                    />
-                  </div>
-                  <span className="mt-5 block font-semibold">
-                    {social.label}
-                  </span>
-                </m.a>
-              ))}
-            </div>
-          </m.div>
-        </div>
+        {inner}
       </section>
-
       <footer className="px-6 py-9">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm text-slate-600 sm:flex-row sm:items-center">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm text-slate-500 sm:flex-row sm:items-center">
           <p>
-            (c) {new Date().getFullYear()} {portfolioData.personal.name}. Built with {portfolioData.footer.builtWith}.
+            © {new Date().getFullYear()} {portfolioData.personal.name}. Built
+            with {portfolioData.footer.builtWith}.
           </p>
           <a
             href={portfolioData.personal.website}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 transition hover:text-slate-300"
+            className="inline-flex items-center gap-2 font-mono text-xs transition hover:text-slate-300"
           >
             {portfolioData.personal.website.replace("https://", "")}
             <ArrowUpRight size={14} />
@@ -136,4 +158,3 @@ export default function Contact() {
     </>
   );
 }
-
