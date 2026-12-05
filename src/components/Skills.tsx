@@ -1,7 +1,8 @@
 import { m } from "framer-motion";
 import { Braces, Database, GitBranch, LayoutTemplate } from "lucide-react";
 import type { ReactNode } from "react";
-import { Pointer } from "@/components/ui/pointer";
+import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData, type SkillCategory } from "@/data/portfolioData";
 
 const iconMap: Record<SkillCategory["iconName"], ReactNode> = {
@@ -11,71 +12,109 @@ const iconMap: Record<SkillCategory["iconName"], ReactNode> = {
   GitBranch: <GitBranch size={18} />,
 };
 
-export default function Skills() {
-  return (
-    <section id="skills" className="section-shell relative">
-      <div className="mx-auto max-w-7xl px-6">
+const spotlightMap: Record<string, string> = {
+  "#38bdf8": "rgba(56, 189, 248, 0.14)",
+  "#34d399": "rgba(52, 211, 153, 0.14)",
+  "#a78bfa": "rgba(167, 139, 250, 0.14)",
+  "#f59e0b": "rgba(245, 158, 11, 0.14)",
+};
+
+export default function Skills({ embedded = false }: { embedded?: boolean }) {
+  const inner = (
+    <div className={embedded ? "p-6" : "mx-auto max-w-7xl px-6"}>
+      <div
+        className={
+          embedded
+            ? "mb-6"
+            : "mb-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
+        }
+      >
         <m.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.5 }}
-          className="section-heading"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className={embedded ? "" : "section-heading mb-0!"}
         >
           <span className="section-kicker">
-            {portfolioData.skillsSection.title}
+            // {portfolioData.skillsSection.title}
           </span>
-          <h2>{portfolioData.skillsSection.subtitle}</h2>
-          <p>{portfolioData.skillsSection.description}</p>
+          <h2 className={embedded ? "font-display text-2xl font-semibold text-white sm:text-3xl" : undefined}>
+            {portfolioData.skillsSection.subtitle}
+          </h2>
+          <p className={embedded ? "mt-2 max-w-2xl text-sm leading-6 text-slate-400" : undefined}>
+            {portfolioData.skillsSection.description}
+          </p>
         </m.div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {portfolioData.skillsSection.categories.map((category, index) => {
-            const icon = iconMap[category.iconName];
-            return (
-              <m.div
-                key={category.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, delay: index * 0.06 }}
-                className="surface-card relative rounded-lg p-6 overflow-hidden"
+
+        {!embedded && (
+          <Section3DAnchor
+            section="skills"
+            domId="skills-3d-anchor"
+            label="// 4-LAYER STACK"
+            className="h-44 w-64 shrink-0"
+          />
+        )}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {portfolioData.skillsSection.categories.map((category, index) => {
+          const icon = iconMap[category.iconName];
+          return (
+            <m.div
+              key={category.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: index * 0.04 }}
+            >
+              <SpotlightCard
+                spotlightColor={
+                  spotlightMap[category.accentColor] ??
+                  "rgba(56, 189, 248, 0.14)"
+                }
+                className="h-full rounded-lg p-6 hover:-translate-y-0.5"
               >
-                <Pointer>
-                  <div
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-dark-900/95 text-white shadow-2xl backdrop-blur-md"
-                    style={{ color: category.pointerColor }}
-                  >
-                    {icon}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/12 bg-white/5 shadow-inner"
+                      style={{ color: category.accentColor }}
+                    >
+                      {icon}
+                    </div>
+                    <div>
+                      <h3 className="font-display text-lg font-semibold text-white">
+                        {category.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-6 text-slate-400">
+                        {category.description}
+                      </p>
+                    </div>
                   </div>
-                </Pointer>
-                <div className="flex items-start gap-4">
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/4"
-                    style={{ color: category.pointerColor }}
-                  >
-                    {icon}
-                  </div>
-                  <div>
-                    <h3 className="font-[Space_Grotesk] text-xl font-semibold text-white">
-                      {category.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-400">
-                      {category.description}
-                    </p>
-                  </div>
+                  <span className="font-mono text-xs text-slate-600">
+                    0{index + 1}
+                  </span>
                 </div>
-                <div className="mt-6 flex flex-wrap gap-2">
+
+                <div className="mt-5 flex flex-wrap gap-2">
                   {category.skills.map((skill) => (
                     <span key={skill} className="skill-chip">
                       {skill}
                     </span>
                   ))}
                 </div>
-              </m.div>
-            );
-          })}
-        </div>
+              </SpotlightCard>
+            </m.div>
+          );
+        })}
       </div>
+    </div>
+  );
+
+  if (embedded) return inner;
+
+  return (
+    <section id="skills" className="section-shell relative">
+      {inner}
     </section>
   );
 }
