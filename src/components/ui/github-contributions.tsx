@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { format } from "date-fns"
+import { format, parseISO } from "date-fns"
 
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/ui/spinner"
@@ -51,7 +51,7 @@ export function GitHubContributions({
               return
             }
           }
-        } catch (e) {
+        } catch {
           // ignore cache errors, re-fetch
         }
       }
@@ -74,10 +74,10 @@ export function GitHubContributions({
             contributions,
           }))
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (active) {
           console.error(err)
-          setError(err.message || "Something went wrong")
+          setError(err instanceof Error ? err.message : "Something went wrong")
         }
       } finally {
         if (active) {
@@ -128,7 +128,7 @@ export function GitHubContributions({
         blockRadius={1.5}
       >
         <ContributionGraphCalendar
-          className="no-scrollbar px-2"
+          className="px-2"
           title="GitHub Contributions"
         >
           {({ activity, dayIndex, weekIndex }) => (
@@ -138,13 +138,13 @@ export function GitHubContributions({
                   activity={activity}
                   dayIndex={dayIndex}
                   weekIndex={weekIndex}
-                  className="hover:stroke-white/30 transition-all cursor-pointer"
+                  className="cursor-pointer transition-all hover:stroke-white/40"
                 />
               </TooltipTrigger>
               <TooltipContent className="font-sans">
                 <p>
                   {activity.count} contribution{activity.count !== 1 ? "s" : ""}{" "}
-                  on {format(new Date(activity.date), "MMM d, yyyy")}
+                  on {format(parseISO(activity.date), "MMM d, yyyy")}
                 </p>
               </TooltipContent>
             </Tooltip>

@@ -76,11 +76,11 @@ const DEFAULT_LABELS: Labels = {
 }
 
 const THEME = cn(
-  'data-[level="0"]:fill-muted-foreground/5',
-  'data-[level="1"]:fill-muted-foreground/20',
-  'data-[level="2"]:fill-muted-foreground/40',
-  'data-[level="3"]:fill-muted-foreground/60',
-  'data-[level="4"]:fill-muted-foreground/80'
+  'data-[level="0"]:fill-white/[0.04]',
+  'data-[level="1"]:fill-emerald-950',
+  'data-[level="2"]:fill-emerald-800',
+  'data-[level="3"]:fill-emerald-600',
+  'data-[level="4"]:fill-emerald-400'
 )
 
 type ContributionGraphContextType = {
@@ -411,7 +411,7 @@ export const ContributionGraphCalendar = ({
             }
 
             return (
-              <Fragment key={`${weekIndex}-${dayIndex}`}>
+              <Fragment key={activity.date}>
                 {children({ activity, dayIndex, weekIndex })}
               </Fragment>
             )
