@@ -5,6 +5,7 @@ const REPOS = [
   "HetulMistry/subscription-tracker",
   "HetulMistry/notion-clone",
   "HetulMistry/URL-Shortener",
+  "HetulMistry/HetulMistry"
 ] as const;
 
 interface Contributor {
