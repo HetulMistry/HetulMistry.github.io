@@ -10,12 +10,12 @@ import {
   type RefAttributes,
 } from "react";
 import {
-  motion,
+  m,
   useInView,
   type DOMMotionComponents,
   type HTMLMotionProps,
   type MotionProps,
-} from "motion/react";
+} from "framer-motion";
 
 import { cn } from "@/lib/utils";
 
@@ -33,18 +33,18 @@ const ItemIndexContext = createContext<number | null>(null);
 const useItemIndex = () => useContext(ItemIndexContext);
 
 const motionElements = {
-  article: motion.article,
-  div: motion.div,
-  h1: motion.h1,
-  h2: motion.h2,
-  h3: motion.h3,
-  h4: motion.h4,
-  h5: motion.h5,
-  h6: motion.h6,
-  li: motion.li,
-  p: motion.p,
-  section: motion.section,
-  span: motion.span,
+  article: m.article,
+  div: m.div,
+  h1: m.h1,
+  h2: m.h2,
+  h3: m.h3,
+  h4: m.h4,
+  h5: m.h5,
+  h6: m.h6,
+  li: m.li,
+  p: m.p,
+  section: m.section,
+  span: m.span,
 } as const;
 
 type MotionElementType = Extract<
@@ -91,7 +91,7 @@ export const AnimatedSpan = ({
   const shouldAnimate = sequence ? hasStarted : startOnView ? isInView : true;
 
   return (
-    <motion.div
+    <m.div
       ref={elementRef}
       initial={{ opacity: 0, y: -5 }}
       animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -5 }}
@@ -106,7 +106,7 @@ export const AnimatedSpan = ({
       {...props}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -277,15 +277,15 @@ export const Terminal = ({
     <div
       ref={containerRef}
       className={cn(
-        "border-border bg-background z-0 h-full max-h-100 w-full max-w-lg rounded-xl border",
+        "surface-card z-0 h-full max-h-100 w-full max-w-lg overflow-hidden rounded-lg",
         className,
       )}
     >
-      <div className="border-border relative flex h-11 items-center justify-center border-b bg-white/2 px-4">
+      <div className="relative flex h-11 items-center justify-center border-b border-white/8 bg-white/2 px-4">
         <div className="absolute left-4 flex flex-row gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]"></div>
-          <div className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></div>
-          <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]/80"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80"></div>
         </div>
         {title && (
           <span className="text-xs text-slate-400 font-mono select-none">
