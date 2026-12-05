@@ -1,0 +1,496 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Terminal as TerminalIcon, Trash2 } from "lucide-react";
+import { portfolioData } from "@/data/portfolioData";
+import type { ActivityCommit } from "@/hooks/useActivityData";
+
+export type WorkspaceFileId =
+  | "about"
+  | "skills"
+  | "contact"
+  | `project:${string}`;
+
+export interface TerminalCommandRequest {
+  id: number;
+  command: string;
+}
+
+interface IdeTerminalProps {
+  isOpen: boolean;
+  onToggleOpen: () => void;
+  activeFile: WorkspaceFileId;
+  onOpenFile: (fileId: WorkspaceFileId) => void;
+  activityData: Record<string, ActivityCommit[]>;
+  externalCommand?: TerminalCommandRequest | null;
+  onScrollTop: () => void;
+}
+
+interface TerminalEntry {
+  id: number;
+  command?: string;
+  lines: {
+    text: string;
+    tone?: "default" | "accent" | "success" | "warn" | "muted";
+  }[];
+}
+
+const allProjects = portfolioData.projectsSection.categories.flatMap(
+  (c) => c.projects,
+);
+
+const QUICK_COMMANDS = [
+  "help",
+  "whoami",
+  "ls",
+  "skills",
+  "projects",
+  "git log",
+  "contact",
+  "clear",
+];
+
+const ALL_AUTOCOMPLETE = [
+  "help",
+  "whoami",
+  "about",
+  "ls",
+  "skills",
+  "projects",
+  "git log",
+  "contact",
+  "email",
+  "clear",
+  "top",
+  "open about.json",
+  "open skills.ts",
+  "open contact.tsx",
+  ...allProjects.map((p) => `open ${p.filename}`),
+];
+
+function resolveFileTarget(query: string): WorkspaceFileId | null {
+  const q = query.trim().toLowerCase().replace(/^projects\//, "");
+  if (!q) return null;
+  if (q === "about" || q === "about.json") return "about";
+  if (q === "skills" || q === "skills.ts") return "skills";
+  if (q === "contact" || q === "contact.tsx") return "contact";
+
+  const matchedProject = allProjects.find(
+    (p) =>
+      p.id.toLowerCase() === q ||
+      p.filename.toLowerCase() === q ||
+      p.title.toLowerCase().includes(q),
+  );
+  if (matchedProject) return `project:${matchedProject.id}`;
+  return null;
+}
+
+export function IdeTerminal({
+  isOpen,
+  onToggleOpen,
+  activeFile,
+  onOpenFile,
+  activityData,
+  externalCommand,
+  onScrollTop,
+}: IdeTerminalProps) {
+  const [input, setInput] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+  const nextIdRef = useRef(2);
+  const lastExternalIdRef = useRef(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const [entries, setEntries] = useState<TerminalEntry[]>([
+    {
+      id: 1,
+      lines: [
+        {
+          text: `~/hetulmistry/workspace — interactive shell ready. Type 'help' or click a command below.`,
+          tone: "muted",
+        },
+      ],
+    },
+  ]);
+
+  const activeFileLabel = useMemo(() => {
+    if (activeFile === "about") return "about.json";
+    if (activeFile === "skills") return "skills.ts";
+    if (activeFile === "contact") return "contact.tsx";
+    const id = activeFile.replace("project:", "");
+    return allProjects.find((p) => p.id === id)?.filename ?? id;
+  }, [activeFile]);
+
+  const appendEntry = useCallback(
+    (command: string, lines: TerminalEntry["lines"]) => {
+      const id = nextIdRef.current++;
+      setEntries((prev) => [...prev.slice(-40), { id, command, lines }]);
+    },
+    [],
+  );
+
+  const executeCommand = useCallback(
+    (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+
+      setHistory((prev) => [trimmed, ...prev.slice(0, 29)]);
+      setHistoryIdx(-1);
+
+      const [cmdRaw, ...rest] = trimmed.split(/\s+/);
+      const cmd = cmdRaw.toLowerCase();
+      const arg = rest.join(" ").trim();
+
+      if (cmd === "clear" || cmd === "cls") {
+        setEntries([]);
+        return;
+      }
+
+      if (cmd === "help" || cmd === "?") {
+        appendEntry(trimmed, [
+          { text: "Available commands:", tone: "accent" },
+          { text: "  whoami               Developer summary & education" },
+          { text: "  ls                   List workspace files & projects" },
+          { text: "  open <file|project>  Open a file tab in the IDE" },
+          { text: "  skills [query]       Inspect tech stack categories" },
+          { text: "  projects             List shipped projects & demos" },
+          { text: "  git log [project]    Show recent repository commits" },
+          { text: "  contact              Print links & copy email" },
+          { text: "  top / exit           Return to top Hero section" },
+          { text: "  clear                Clear terminal output" },
+        ]);
+        return;
+      }
+
+      if (cmd === "whoami" || cmd === "about") {
+        if (cmd === "about") onOpenFile("about");
+        appendEntry(trimmed, [
+          {
+            text: `${portfolioData.personal.name} — ${portfolioData.personal.title}`,
+            tone: "accent",
+          },
+          { text: `Location: ${portfolioData.personal.location}` },
+          {
+            text: `Education: ${portfolioData.about.education.degree} (${portfolioData.about.education.institution})`,
+          },
+          {
+            text: `Focus: ${portfolioData.personal.focus}`,
+            tone: "muted",
+          },
+        ]);
+        return;
+      }
+
+      if (cmd === "ls" || cmd === "dir") {
+        appendEntry(trimmed, [
+          { text: "about.json      skills.ts       contact.tsx", tone: "accent" },
+          { text: "projects/", tone: "muted" },
+          ...allProjects.map((p) => ({
+            text: `  ${p.filename.padEnd(24)} [${p.status}]  ${p.title}`,
+            tone: (p.status === "live" ? "success" : "default") as
+              | "success"
+              | "default",
+          })),
+        ]);
+        return;
+      }
+
+      if (cmd === "open" || cmd === "cat" || cmd === "cd") {
+        if (!arg) {
+          appendEntry(trimmed, [
+            {
+              text: "Usage: open <about.json | skills.ts | contact.tsx | project-name>",
+              tone: "warn",
+            },
+          ]);
+          return;
+        }
+        const target = resolveFileTarget(arg);
+        if (!target) {
+          appendEntry(trimmed, [
+            {
+              text: `File not found: '${arg}'. Run 'ls' to see available files.`,
+              tone: "warn",
+            },
+          ]);
+          return;
+        }
+        onOpenFile(target);
+        appendEntry(trimmed, [
+          { text: `Opened ${arg} in active editor tab.`, tone: "success" },
+        ]);
+        return;
+      }
+
+      if (cmd === "skills") {
+        if (!arg) onOpenFile("skills");
+        const filter = arg.toLowerCase();
+        const matched = portfolioData.skillsSection.categories.filter(
+          (cat) =>
+            !filter ||
+            cat.title.toLowerCase().includes(filter) ||
+            cat.skills.some((s) => s.toLowerCase().includes(filter)),
+        );
+        if (matched.length === 0) {
+          appendEntry(trimmed, [
+            { text: `No skills matched '${arg}'.`, tone: "warn" },
+          ]);
+          return;
+        }
+        appendEntry(
+          trimmed,
+          matched.map((cat) => ({
+            text: `${cat.title}: ${cat.skills.join(" · ")}`,
+            tone: "default" as const,
+          })),
+        );
+        return;
+      }
+
+      if (cmd === "projects") {
+        appendEntry(
+          trimmed,
+          allProjects.map((p) => ({
+            text: `${p.filename.padEnd(24)} ${p.title} (${p.status}) ${p.demo ? `→ ${p.demo}` : ""}`,
+            tone: p.status === "live" ? "success" : "accent",
+          })),
+        );
+        return;
+      }
+
+      if (cmd === "git" && rest[0]?.toLowerCase() === "log") {
+        const projQuery = rest.slice(1).join(" ");
+        const targetProj = projQuery
+          ? allProjects.find(
+              (p) =>
+                p.id.toLowerCase().includes(projQuery.toLowerCase()) ||
+                p.filename.toLowerCase().includes(projQuery.toLowerCase()),
+            )
+          : activeFile.startsWith("project:")
+            ? allProjects.find(
+                (p) => p.id === activeFile.replace("project:", ""),
+              )
+            : allProjects[0];
+
+        const project = targetProj ?? allProjects[0];
+        const commits = activityData[project.id] ?? [];
+        if (commits.length === 0) {
+          appendEntry(trimmed, [
+            {
+              text: `No commits cached for ${project.filename}.`,
+              tone: "warn",
+            },
+          ]);
+          return;
+        }
+        appendEntry(trimmed, [
+          {
+            text: `git log -n ${commits.length} (${project.filename})`,
+            tone: "accent",
+          },
+          ...commits.map((c) => ({
+            text: `  ${c.hash}  ${c.message}`,
+          })),
+        ]);
+        return;
+      }
+
+      if (cmd === "contact" || cmd === "email") {
+        onOpenFile("contact");
+        navigator.clipboard?.writeText(portfolioData.personal.email).catch(() => {});
+        appendEntry(trimmed, [
+          {
+            text: `Email:    ${portfolioData.personal.email} (copied)`,
+            tone: "success",
+          },
+          { text: `GitHub:   ${portfolioData.personal.githubProfileUrl}` },
+          { text: `LinkedIn: ${portfolioData.personal.linkedinUrl}` },
+        ]);
+        return;
+      }
+
+      if (cmd === "top" || cmd === "exit") {
+        onScrollTop();
+        appendEntry(trimmed, [
+          { text: "Returning to Hero...", tone: "muted" },
+        ]);
+        return;
+      }
+
+      const directFile = resolveFileTarget(trimmed);
+      if (directFile) {
+        onOpenFile(directFile);
+        appendEntry(trimmed, [
+          { text: `Switched editor to ${trimmed}.`, tone: "success" },
+        ]);
+        return;
+      }
+
+      appendEntry(trimmed, [
+        {
+          text: `Command not found: '${trimmed}'. Type 'help' for available commands.`,
+          tone: "warn",
+        },
+      ]);
+    },
+    [activeFile, activityData, appendEntry, onOpenFile, onScrollTop],
+  );
+
+  useEffect(() => {
+    if (
+      externalCommand &&
+      externalCommand.id !== lastExternalIdRef.current
+    ) {
+      lastExternalIdRef.current = externalCommand.id;
+      const timer = window.setTimeout(() => {
+        executeCommand(externalCommand.command);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [externalCommand, executeCommand]);
+
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop =
+        scrollContainerRef.current.scrollHeight;
+    }
+  }, [entries, isOpen]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const val = input;
+      setInput("");
+      executeCommand(val);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (history.length === 0) return;
+      const nextIdx = Math.min(history.length - 1, historyIdx + 1);
+      setHistoryIdx(nextIdx);
+      setInput(history[nextIdx]);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (historyIdx <= 0) {
+        setHistoryIdx(-1);
+        setInput("");
+      } else {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        setInput(history[nextIdx]);
+      }
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      const lower = input.toLowerCase();
+      if (!lower) return;
+      const match = ALL_AUTOCOMPLETE.find((c) => c.startsWith(lower));
+      if (match) setInput(match);
+    }
+  };
+
+  return (
+    <div className="border-t border-white/10 bg-[#070a10]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/6 bg-white/2 px-4 py-1.5">
+        <button
+          type="button"
+          onClick={onToggleOpen}
+          aria-expanded={isOpen}
+          className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-300 transition hover:text-white"
+        >
+          <TerminalIcon size={13} className="text-sky-400" />
+          <span>Terminal</span>
+          <span className="text-slate-600">·</span>
+          <span className="lowercase text-slate-500">{activeFileLabel}</span>
+          {isOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+        </button>
+
+        {isOpen && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {QUICK_COMMANDS.map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => executeCommand(cmd)}
+                className="rounded border border-white/8 bg-white/4 px-2 py-0.5 font-mono text-[10px] text-slate-400 transition hover:border-sky-400/35 hover:text-sky-300"
+              >
+                {cmd}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setEntries([])}
+              title="Clear terminal"
+              aria-label="Clear terminal"
+              className="ml-1 rounded p-1 text-slate-500 transition hover:bg-white/6 hover:text-slate-200"
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {isOpen && (
+        <div
+          className="flex flex-col"
+          onClick={() => inputRef.current?.focus()}
+        >
+          <div
+            ref={scrollContainerRef}
+            aria-live="polite"
+            className="h-[118px] overflow-y-auto px-4 py-2 font-mono text-xs leading-5"
+          >
+            {entries.map((entry) => (
+              <div key={entry.id} className="mb-2 last:mb-0">
+                {entry.command && (
+                  <div className="flex items-center gap-2 text-slate-300">
+                    <span className="text-emerald-400">hetul@portfolio</span>
+                    <span className="text-slate-600">~/workspace</span>
+                    <span className="text-sky-400">$</span>
+                    <span>{entry.command}</span>
+                  </div>
+                )}
+                {entry.lines.map((line, i) => (
+                  <div
+                    key={i}
+                    className={
+                      line.tone === "accent"
+                        ? "text-sky-300"
+                        : line.tone === "success"
+                          ? "text-emerald-300"
+                          : line.tone === "warn"
+                            ? "text-amber-300"
+                            : line.tone === "muted"
+                              ? "text-slate-500"
+                              : "text-slate-300"
+                    }
+                    style={{ whiteSpace: "pre-wrap" }}
+                  >
+                    {line.text}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 border-t border-white/6 bg-[#06080d] px-4 py-2 font-mono text-xs">
+            <span className="shrink-0 text-emerald-400">hetul@portfolio</span>
+            <span className="hidden shrink-0 text-slate-600 sm:inline">
+              ~/workspace
+            </span>
+            <span className="shrink-0 text-sky-400">$</span>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Type a command (try: help, whoami, ls, open url-shortener, git log)..."
+              aria-label="IDE terminal command input"
+              spellCheck={false}
+              autoComplete="off"
+              className="min-w-0 flex-1 bg-transparent text-slate-100 placeholder:text-slate-600 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
