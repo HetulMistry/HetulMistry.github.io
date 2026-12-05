@@ -32,9 +32,15 @@ export function useActivityData() {
           );
 
         const activityData: ActivityData = await response.json();
+        const merged: ActivityData = { ...fallbackActivityData };
+        for (const [projectId, commits] of Object.entries(activityData)) {
+          if (Array.isArray(commits) && commits.length > 0) {
+            merged[projectId] = commits;
+          }
+        }
 
         if (mounted) {
-          setData(activityData);
+          setData(merged);
           setError(null);
         }
       } catch (err) {
