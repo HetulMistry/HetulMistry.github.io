@@ -27,6 +27,7 @@ const PROJECTS = {
   "subscription-tracker": "HetulMistry/subscription-tracker",
   "notion-clone": "HetulMistry/notion-clone",
   "url-shortener": "HetulMistry/URL-Shortener",
+  "test": "HetulMistry/HetulMistry"
 } as const;
 
 const IGNORED_BOT_AUTHORS = [
@@ -143,7 +144,7 @@ export default async function handler(
 
     res.setHeader(
       "Cache-Control",
-      "public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600",
+      "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
     );
     res.setHeader("Content-Type", "application/json");
     res.status(200).json(activityData);
