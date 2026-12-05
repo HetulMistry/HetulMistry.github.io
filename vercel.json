@@ -1,11 +1,10 @@
 {
   "buildCommand": "npm run build",
-  "devCommand": "vite",
   "installCommand": "npm ci",
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/((?!api/|\\.well-known/).*)",
+      "source": "/((?!api/|src/|node_modules/|@|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
