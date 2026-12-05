@@ -1,214 +1,170 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Mail, MapPin } from "lucide-react";
-import { DiaTextReveal } from "@/components/ui/dia-text-reveal";
-import { ShineBorder } from "@/components/ui/shine-border";
-import { TypingAnimation } from "@/components/ui/typing-animation";
-import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
-import { animate, stagger, createTimeline, spring } from "animejs";
-import { scrambleText } from "animejs/text";
+import { m } from "framer-motion";
+import { ArrowRight, Mail, MapPin } from "lucide-react";
+import { RuntimeFallback } from "@/components/3d/runtime/RuntimeFallback";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
 
-type NetworkInformation = {
-  saveData?: boolean;
-  effectiveType?: string;
-  addEventListener?: (type: "change", listener: () => void) => void;
-  removeEventListener?: (type: "change", listener: () => void) => void;
-};
+interface HeroProps {
+  canRenderScene: boolean;
+  onInspectNextSection?: () => void;
+}
 
-const HeroScene = lazy(() => import("./3d/HeroScene"));
-
-export default function Hero() {
-  const [canRenderScene, setCanRenderScene] = useState(false);
-  const [sceneReady, setSceneReady] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connection =
-      "connection" in navigator
-        ? (navigator as Navigator & { connection?: NetworkInformation })
-            .connection
-        : undefined;
-
-    const updatePreference = () => {
-      const effectiveType = connection?.effectiveType ?? "";
-      const isLowData =
-        connection?.saveData === true || /2g/.test(effectiveType);
-
-      setCanRenderScene(
-        !mobileQuery.matches && !motionQuery.matches && !isLowData,
-      );
-    };
-
-    updatePreference();
-
-    mobileQuery.addEventListener("change", updatePreference);
-    motionQuery.addEventListener("change", updatePreference);
-    connection?.addEventListener?.("change", updatePreference);
-
-    return () => {
-      mobileQuery.removeEventListener("change", updatePreference);
-      motionQuery.removeEventListener("change", updatePreference);
-      connection?.removeEventListener?.("change", updatePreference);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!canRenderScene) {
-      if (timeoutRef.current) {
-        window.clearTimeout(timeoutRef.current);
-        timeoutRef.current = undefined;
-      }
-      return;
-    }
-
-    timeoutRef.current = window.setTimeout(() => {
-      setSceneReady(true);
-    }, 400);
-
-    return () => {
-      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-    };
-  }, [canRenderScene]);
-
-  const shouldLoadScene = canRenderScene && sceneReady;
-
-  // Anime.js: Timeline for CTA buttons entrance + scrambleText on focus areas
-  const ctaRef = useRef<HTMLDivElement>(null);
-  const focusRef = useRef<HTMLDivElement>(null);
-  const hasAnimated = useRef(false);
-
-  useEffect(() => {
-    if (hasAnimated.current) return;
-    hasAnimated.current = true;
-
-    // Staggered CTA buttons with spring easing
-    const ctaButtons =
-      ctaRef.current?.querySelectorAll<HTMLElement>("a, button");
-    if (ctaButtons && ctaButtons.length > 0) {
-      const tl = createTimeline({
-        defaults: { ease: spring({ stiffness: 200, damping: 18 }) },
-      });
-      tl.add(
-        ctaButtons,
-        {
-          opacity: [0, 1],
-          translateY: [20, 0],
-          delay: stagger(80),
-          duration: 600,
-        },
-        1200,
-      );
-    }
-
-    // ScrambleText decode effect on focus area cards
-    const focusCards =
-      focusRef.current?.querySelectorAll<HTMLElement>(".focus-area-text");
-    if (focusCards && focusCards.length > 0) {
-      animate(focusCards, {
-        textContent: scrambleText({
-          chars: "lowercase",
-          revealRate: 40,
-          settleDuration: 400,
-        }),
-        duration: 1800,
-        delay: stagger(200, { start: 1600 }),
-        ease: "linear",
-      });
-    }
-  }, []);
-
+export default function Hero({
+  canRenderScene,
+  onInspectNextSection,
+}: HeroProps) {
   return (
-    <section id="hero" className="relative min-h-screen overflow-hidden pt-24">
-      {shouldLoadScene && (
-        <Suspense fallback={null}>
-          <HeroScene />
-        </Suspense>
+    <section
+      id="hero"
+      className="pointer-events-none relative min-h-screen overflow-hidden pt-24"
+    >
+      <div
+        className={`dev-grid-bg pointer-events-none absolute inset-0 z-0 ${
+          canRenderScene ? "opacity-25" : "opacity-60"
+        }`}
+      />
+
+      {/* Lightweight fallback representation for mobile, reduced motion, or low data */}
+      {!canRenderScene && (
+        <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center md:flex lg:left-[52%]">
+          <div className="w-full max-w-md">
+            <RuntimeFallback />
+          </div>
+        </div>
       )}
-      <div className="absolute inset-0 z-1 bg-[linear-gradient(90deg,#08090c_0%,rgba(8,9,12,0.96)_34%,rgba(8,9,12,0.6)_62%,rgba(8,9,12,0.18)_100%)]" />
-      <div className="absolute inset-x-0 bottom-0 z-1 h-32 bg-[linear-gradient(180deg,rgba(8,9,12,0),#08090c)]" />
-      <div className="relative z-10 mx-auto flex min-h-[calc(100vh-6rem)] max-w-7xl items-center px-6 pb-20">
-        <div className="w-full min-w-0 max-w-3xl">
-          <div className="mb-8 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-2 text-sm text-slate-300 backdrop-blur">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <ShineBorder
-                shineColor={[
-                  "#38BDF8",
-                  "#F59E0B",
-                  "#E5E7EB",
-                  "#34D399",
-                  "#A78BFA",
-                ]}
-                className="pointer-events-none rounded-md z-20"
-                borderWidth={1}
-              />
+
+      <div className="pointer-events-none relative z-20 mx-auto flex min-h-[calc(100vh-6rem)] max-w-7xl flex-col justify-center px-6 pb-16">
+        <div className="pointer-events-auto w-full min-w-0 max-w-2xl lg:max-w-[54%]">
+          <m.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-6 flex flex-wrap items-center gap-3"
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-md border border-white/10 bg-dark-900/85 px-3 py-1.5 font-mono text-xs text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
               {portfolioData.hero.statusBadge}
             </div>
-          </div>
-          <h1 className="font-[Space_Grotesk] text-5xl font-semibold leading-[1.02] tracking-normal text-white sm:text-6xl lg:text-7xl">
-            <DiaTextReveal
-              text={portfolioData.personal.name}
-              textColor="white"
-              duration={1.5}
-              delay={0.5}
-              colors={["#38BDF8", "#F59E0B", "#E5E7EB", "#34D399", "#A78BFA"]}
-            />
-          </h1>
-          <TypingAnimation
-            className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-xl sm:leading-8"
-            typeSpeed={10}
-            startOnView={false}
-            delay={100}
+          </m.div>
+
+          <m.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-3 font-mono text-xs tracking-wide text-sky-400"
+          >
+            // {portfolioData.personal.title}
+          </m.p>
+
+          <m.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="font-display text-5xl font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl"
+          >
+            {portfolioData.personal.name}
+          </m.h1>
+
+          <m.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8"
           >
             {portfolioData.hero.tagline}
-          </TypingAnimation>
-          <div className="mt-5 flex items-center gap-2 text-sm text-slate-400">
-            <MapPin size={16} />
+          </m.p>
+
+          <m.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.34, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-4 flex items-center gap-2 font-mono text-xs text-slate-400"
+          >
+            <MapPin size={14} className="text-sky-400/80" />
             {portfolioData.personal.location}
-          </div>
-          <div ref={ctaRef} className="mt-9 flex flex-wrap items-center gap-3">
+          </m.div>
+
+          <m.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-8 flex flex-wrap items-center gap-3"
+          >
             <a
               href={portfolioData.hero.cta.primary.link}
-              style={{ opacity: 0 }}
+              className="group inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_8px_24px_-6px_rgba(255,255,255,0.28)] transition hover:-translate-y-0.5 hover:bg-slate-100"
             >
-              <InteractiveHoverButton className="text-sm">
-                {portfolioData.hero.cta.primary.text}
-              </InteractiveHoverButton>
+              {portfolioData.hero.cta.primary.text}
+              <ArrowRight
+                size={15}
+                className="transition-transform duration-150 group-hover:translate-x-0.5"
+              />
             </a>
             <a
               href={portfolioData.hero.cta.secondary.link}
-              style={{ opacity: 0 }}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-slate-800 border border-white/10 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md border border-white/12 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/9"
             >
+              <Mail size={15} />
               {portfolioData.hero.cta.secondary.text}
-              <Mail size={16} />
             </a>
-          </div>
-          <div
-            ref={focusRef}
-            className="mt-12 grid max-w-3xl gap-4 sm:grid-cols-3"
+          </m.div>
+
+          {/* Lightweight interactive fallback strictly for small mobile viewports */}
+          {!canRenderScene && (
+            <div className="mt-8 md:hidden">
+              <RuntimeFallback />
+            </div>
+          )}
+
+          <m.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-3"
           >
             {portfolioData.hero.focusAreas.map((item) => (
-              <div
+              <SpotlightCard
                 key={item.title}
-                className="surface-card border border-white/5 rounded-lg p-4 text-left transition hover:border-white/10"
+                className="rounded-lg p-4 text-left hover:-translate-y-0.5"
               >
-                <span className="block text-[10px] uppercase tracking-wider text-sky-400 font-mono mb-1">
+                <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-sky-400">
                   {item.kicker}
                 </span>
-                <h4 className="focus-area-text font-semibold text-white text-sm mb-1">
+                <h2 className="mb-1 text-sm font-semibold text-white">
                   {item.title}
-                </h4>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-400">
                   {item.desc}
                 </p>
-              </div>
+              </SpotlightCard>
             ))}
-          </div>
+          </m.div>
+
+          {canRenderScene && (
+            <m.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 0.34 }}
+              className="mt-6 hidden flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-500 md:flex"
+            >
+              <span className="tracking-widest text-sky-400/80">
+                // RUNTIME
+              </span>
+              <span className="text-slate-600">—</span>
+              <span className="text-slate-400">Beyond the source code.</span>
+              <span className="text-slate-600">·</span>
+              <button
+                type="button"
+                onClick={onInspectNextSection}
+                className="text-slate-400 underline decoration-white/15 underline-offset-4 transition hover:text-sky-300"
+              >
+                Scroll or click 3D panels to continue
+              </button>
+            </m.div>
+          )}
         </div>
       </div>
     </section>
