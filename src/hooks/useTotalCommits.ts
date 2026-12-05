@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
+import { portfolioData } from "@/data/portfolioData";
 
 interface TotalCommitsResponse {
   username: string;
   totalCommits: number;
+}
+
+interface ContributionsApiResponse {
+  total?: Record<string, number>;
+  contributions?: Array<{ count?: number }>;
 }
 
 interface UseTotalCommitsReturn {
@@ -38,18 +44,40 @@ export function useTotalCommits(): UseTotalCommitsReturn {
           },
         });
 
-        if (!response.ok) {
+        if (response.ok) {
+          const data: TotalCommitsResponse = await response.json();
+          if (typeof data.totalCommits === "number" && data.totalCommits > 0) {
+            if (mounted) {
+              setTotalCommits(data.totalCommits);
+              setError(null);
+              setIsFallback(false);
+            }
+            return;
+          }
+        }
+
+        // Fall back to public GitHub contributions telemetry when /api is unavailable (e.g., local Vite dev/preview)
+        const contribRes = await fetch(
+          `https://github-contributions-api.jogruber.de/v4/${portfolioData.personal.githubUsername}?y=last`,
+        );
+        if (!contribRes.ok) {
           throw new Error(
             `API error: ${response.status} ${response.statusText}`,
           );
         }
 
-        const data: TotalCommitsResponse = await response.json();
+        const contribJson: ContributionsApiResponse = await contribRes.json();
+        const lastYearTotal =
+          contribJson.total?.lastYear ??
+          (contribJson.contributions ?? []).reduce(
+            (sum, item) => sum + (item.count ?? 0),
+            0,
+          );
 
         if (mounted) {
-          setTotalCommits(data.totalCommits);
+          setTotalCommits(lastYearTotal);
           setError(null);
-          setIsFallback(false);
+          setIsFallback(true);
         }
       } catch (err) {
         if (mounted) {
