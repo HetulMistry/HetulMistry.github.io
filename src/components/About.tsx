@@ -107,13 +107,12 @@ export default function About({ embedded = false }: { embedded?: boolean }) {
           transition={{ duration: 0.25 }}
           className={embedded ? "" : "section-heading mb-0!"}
         >
-          <span className="section-kicker">// Developer Profile</span>
+          <span className="section-kicker">// {portfolioData.about.kicker}</span>
           <h2 className={embedded ? "font-display text-2xl font-semibold text-white sm:text-3xl" : undefined}>
-            Practical engineering, shipped code
+            {portfolioData.about.heading}
           </h2>
           <p className={embedded ? "mt-2 max-w-2xl text-sm leading-6 text-slate-400" : undefined}>
-            Full-stack development across React interfaces, relational backends,
-            and developer tooling.
+            {portfolioData.about.description}
           </p>
         </m.div>
 
@@ -147,7 +146,7 @@ export default function About({ embedded = false }: { embedded?: boolean }) {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  active
+                  {portfolioData.personal.availabilityStatus}
                 </span>
               </div>
 
@@ -193,7 +192,7 @@ export default function About({ embedded = false }: { embedded?: boolean }) {
                     Education
                   </div>
                   <div className="mt-0.5 font-mono text-sm font-medium text-slate-200">
-                    B.Tech CSE
+                    {portfolioData.about.education.shortLabel}
                   </div>
                 </div>
               </div>
@@ -211,12 +210,14 @@ export default function About({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex justify-between gap-4">
                   <span className="text-slate-500">primaryStack</span>
                   <span className="text-right text-sky-300">
-                    TS · React · Express · Python
+                    {portfolioData.personal.primaryStackLabel}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-slate-500">location</span>
-                  <span className="text-right">Gandhinagar, IN</span>
+                  <span className="text-right">
+                    {portfolioData.personal.shortLocation}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-4">
                   <span className="text-slate-500">github</span>
