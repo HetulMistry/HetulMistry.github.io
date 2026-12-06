@@ -78,6 +78,14 @@ function getWorkspaceFileMeta(fileId: WorkspaceFileId): WorkspaceFileMeta {
   }
   const projectId = fileId.replace("project:", "");
   const project = projectMap.get(projectId) ?? allProjects[0];
+  if (!project) {
+    return {
+      id: fileId,
+      label: "empty.tsx",
+      breadcrumb: "src > projects",
+      language: "TypeScript React",
+    };
+  }
   const ext = project.filename.endsWith(".md")
     ? "Markdown"
     : project.filename.endsWith(".js")
@@ -279,7 +287,10 @@ export function IdeExplorerPanel({
           sort="none"
           className="text-sm"
         >
-          <Folder value="workspace-root" element="hetulmistry">
+          <Folder
+            value="workspace-root"
+            element={portfolioData.personal.githubUsername.toLowerCase()}
+          >
             <File
               value="about"
               isSelect={activeFile === "about"}
