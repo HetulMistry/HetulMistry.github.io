@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
@@ -6,32 +6,35 @@ import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
 
-const socials = [
-  {
-    label: "Email",
-    detail: portfolioData.personal.email,
-    icon: <Mail size={19} className="text-sky-400" />,
-    href: `mailto:${portfolioData.personal.email}`,
-    spotlight: "rgba(56, 189, 248, 0.14)",
-  },
-  {
-    label: "GitHub",
-    detail: `@${portfolioData.personal.githubUsername}`,
-    icon: <FaGithub size={19} className="text-white" />,
-    href: portfolioData.personal.githubProfileUrl,
-    spotlight: "rgba(255, 255, 255, 0.1)",
-  },
-  {
-    label: "LinkedIn",
-    detail: "in/hetulmistry",
-    icon: <FaLinkedin size={19} className="text-sky-300" />,
-    href: portfolioData.personal.linkedinUrl,
-    spotlight: "rgba(56, 189, 248, 0.14)",
-  },
-];
-
 export default function Contact({ embedded = false }: { embedded?: boolean }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const socials = useMemo(
+    () => [
+      {
+        label: "Email",
+        detail: portfolioData.personal.email,
+        icon: <Mail size={19} className="text-sky-400" />,
+        href: `mailto:${portfolioData.personal.email}`,
+        spotlight: "rgba(56, 189, 248, 0.14)",
+      },
+      {
+        label: "GitHub",
+        detail: `@${portfolioData.personal.githubUsername}`,
+        icon: <FaGithub size={19} className="text-white" />,
+        href: portfolioData.personal.githubProfileUrl,
+        spotlight: "rgba(255, 255, 255, 0.1)",
+      },
+      {
+        label: "LinkedIn",
+        detail: portfolioData.personal.linkedinHandle,
+        icon: <FaLinkedin size={19} className="text-sky-300" />,
+        href: portfolioData.personal.linkedinUrl,
+        spotlight: "rgba(56, 189, 248, 0.14)",
+      },
+    ],
+    [],
+  );
 
   const handleCopyEmail = async () => {
     try {
