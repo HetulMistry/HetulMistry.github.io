@@ -33,7 +33,7 @@ const allProjects = categories.flatMap((c) => c.projects);
 const projectMap = new Map<string, Project>(
   allProjects.map((p) => [p.id, p]),
 );
-const DEFAULT_PROJECT_ID = categories[0].projects[0].id;
+const DEFAULT_PROJECT_ID = allProjects[0]?.id ?? "";
 const ALL_FOLDER_IDS = categories.map((c) => c.id);
 
 export function ProjectFileIcon({ filename }: { filename: string }) {
@@ -242,6 +242,12 @@ export function ProjectDetails({
   const [activeTab, setActiveTab] = useState<"preview" | "architecture">(
     "preview",
   );
+  const hasArchitecture = Boolean(
+    project.architecture &&
+      Object.values(project.architecture).some(
+        (entries) => Array.isArray(entries) && entries.length > 0,
+      ),
+  );
   const repoLabel = project.repo
     ? project.repo.replace("https://github.com/", "")
     : "GitHub";
@@ -334,7 +340,13 @@ export function ProjectDetails({
                 <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
                   // System Architecture Layers
                 </p>
-                <ProjectArchitectureExplorer projectId={project.id} />
+                {hasArchitecture ? (
+                  <ProjectArchitectureExplorer projectId={project.id} />
+                ) : (
+                  <p className="font-mono text-xs text-slate-500">
+                    No architecture layers configured for this project yet.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -391,7 +403,7 @@ function DesktopExplorer({
 }) {
   const { data: activityData, isLoading } = useActivityData();
   const selectedProject =
-    projectMap.get(selectedId) ?? projectMap.get(DEFAULT_PROJECT_ID)!;
+    projectMap.get(selectedId) ?? allProjects[0];
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -497,11 +509,17 @@ function DesktopExplorer({
         </div>
 
         <div className="relative flex flex-1 flex-col overflow-hidden">
-          <ProjectDetails
-            project={selectedProject}
-            commits={activityData[selectedProject.id] ?? []}
-            isLoading={isLoading}
-          />
+          {selectedProject ? (
+            <ProjectDetails
+              project={selectedProject}
+              commits={activityData[selectedProject.id] ?? []}
+              isLoading={isLoading}
+            />
+          ) : (
+            <div className="flex flex-1 items-center justify-center p-8 font-mono text-xs text-slate-500">
+              No projects configured yet. Add one from /console.
+            </div>
+          )}
         </div>
       </div>
 
