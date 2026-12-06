@@ -105,7 +105,7 @@ export function IdeTerminal({
       id: 1,
       lines: [
         {
-          text: `~/hetulmistry/workspace — interactive shell ready. Type 'help' or click a command below.`,
+          text: `~/${portfolioData.personal.githubUsername.toLowerCase()}/workspace — interactive shell ready. Type 'help' or click a command below.`,
           tone: "muted",
         },
       ],
@@ -272,6 +272,12 @@ export function IdeTerminal({
             : allProjects[0];
 
         const project = targetProj ?? allProjects[0];
+        if (!project) {
+          appendEntry(trimmed, [
+            { text: "No projects configured in workspace.", tone: "warn" },
+          ]);
+          return;
+        }
         const commits = activityData[project.id] ?? [];
         if (commits.length === 0) {
           appendEntry(trimmed, [
