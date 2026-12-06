@@ -1,12 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-
-const REPOS = [
-  "HetulMistry/HetulMistry.github.io",
-  "HetulMistry/subscription-tracker",
-  "HetulMistry/notion-clone",
-  "HetulMistry/URL-Shortener",
-  "HetulMistry/HetulMistry"
-] as const;
+import {
+  ensureLocalEnvLoaded,
+  getGitHubTelemetryTargets,
+} from "../_lib/portfolio.js";
 
 interface Contributor {
   login: string;
@@ -76,19 +72,20 @@ export default async function handler(
     return;
   }
 
+  ensureLocalEnvLoaded();
   const token = process.env.GH_PAT;
   console.log("[total-commits] GH_PAT present?", !!token);
 
   try {
-    const username = "HetulMistry";
+    const { username, repos } = getGitHubTelemetryTargets();
     console.log(
       "[total-commits] fetching commit counts for",
-      REPOS.length,
+      repos.length,
       "repos",
     );
 
     const counts = await Promise.all(
-      REPOS.map((repo) => getRepoCommitCount(repo, username, token)),
+      repos.map((repo) => getRepoCommitCount(repo, username, token)),
     );
     console.log("[total-commits] counts received", counts);
 
@@ -102,7 +99,7 @@ export default async function handler(
     res.status(200).json({
       username,
       totalCommits,
-      reposChecked: REPOS.length,
+      reposChecked: repos.length,
     });
   } catch (error) {
     console.error(error);
