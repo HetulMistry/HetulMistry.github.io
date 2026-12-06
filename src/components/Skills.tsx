@@ -19,6 +19,17 @@ const spotlightMap: Record<string, string> = {
   "#f59e0b": "rgba(245, 158, 11, 0.14)",
 };
 
+function resolveSpotlightColor(hex: string): string {
+  const lower = hex.toLowerCase();
+  if (spotlightMap[lower]) return spotlightMap[lower];
+  const match = lower.match(/^#([0-9a-f]{6})$/);
+  if (!match) return "rgba(56, 189, 248, 0.14)";
+  const r = parseInt(match[1].slice(0, 2), 16);
+  const g = parseInt(match[1].slice(2, 4), 16);
+  const b = parseInt(match[1].slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, 0.14)`;
+}
+
 export default function Skills({ embedded = false }: { embedded?: boolean }) {
   const inner = (
     <div className={embedded ? "p-6" : "mx-auto max-w-7xl px-6"}>
@@ -67,10 +78,7 @@ export default function Skills({ embedded = false }: { embedded?: boolean }) {
               transition={{ duration: 0.25, delay: index * 0.04 }}
             >
               <SpotlightCard
-                spotlightColor={
-                  spotlightMap[category.accentColor] ??
-                  "rgba(56, 189, 248, 0.14)"
-                }
+                spotlightColor={resolveSpotlightColor(category.accentColor)}
                 className="h-full rounded-lg p-6 hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-4">
