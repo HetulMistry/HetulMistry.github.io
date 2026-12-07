@@ -54,13 +54,12 @@ export function Section3DAnchor({
               <span
                 key={i}
                 style={{ height: `${h}px` }}
-                className={`w-2 rounded-t-sm transition-transform duration-200 group-hover:scale-y-110 ${
-                  i % 3 === 1
-                    ? "bg-sky-400/75"
-                    : i === 6
-                      ? "bg-purple-400/70"
-                      : "bg-emerald-400/80"
-                }`}
+                className={`w-2 rounded-t-sm transition-transform duration-200 group-hover:scale-y-110 ${i % 3 === 1
+                  ? "bg-sky-400/75"
+                  : i === 6
+                    ? "bg-purple-400/70"
+                    : "bg-emerald-400/80"
+                  }`}
               />
             ))}
           </div>

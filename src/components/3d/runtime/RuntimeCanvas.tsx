@@ -57,7 +57,7 @@ function supportsWebGL(): boolean {
     const canvas = document.createElement("canvas");
     return Boolean(
       window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+      (canvas.getContext("webgl2") || canvas.getContext("webgl")),
     );
   } catch {
     return false;

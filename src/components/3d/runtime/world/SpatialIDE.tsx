@@ -282,7 +282,7 @@ export const SpatialIDE = memo(function SpatialIDE({
       rootRef.current.position.set(
         THREE.MathUtils.lerp(0, slot.x, slotFollow),
         THREE.MathUtils.lerp(0, slot.y, slotFollow) +
-          Math.sin(t * 0.85) * 0.025 * spread,
+        Math.sin(t * 0.85) * 0.025 * spread,
         0,
       );
     }

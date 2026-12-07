@@ -137,11 +137,10 @@ const Navbar = memo(function Navbar({
 
   return (
     <nav
-      className={`fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${
-        scrolled
-          ? "border-b border-white/10 bg-dark-950/95 shadow-lg shadow-black/25"
-          : "bg-transparent"
-      }`}
+      className={`fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${scrolled
+        ? "border-b border-white/10 bg-dark-950/95 shadow-lg shadow-black/25"
+        : "bg-transparent"
+        }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <a
@@ -165,11 +164,10 @@ const Navbar = memo(function Navbar({
                     onClick={() => {
                       onMobileOpenChange(false);
                     }}
-                    className={`relative rounded-md px-3 py-2 text-sm font-medium transition ${
-                      isActive
-                        ? "text-white"
-                        : "text-slate-400 hover:bg-white/5 hover:text-white"
-                    }`}
+                    className={`relative rounded-md px-3 py-2 text-sm font-medium transition ${isActive
+                      ? "text-white"
+                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                      }`}
                   >
                     {isActive && (
                       <m.span
