@@ -5,6 +5,7 @@
 import {
   createContext,
   Fragment,
+  memo,
   useContext,
   useMemo,
   type CSSProperties,
@@ -265,43 +266,70 @@ export const ContributionGraph = ({
   const weeks = useMemo(() => groupByWeeks(data, weekStart), [data, weekStart])
   const LABEL_MARGIN = 8
 
-  const labels = { ...DEFAULT_LABELS, ...labelsProp }
+  const labels = useMemo(
+    () => ({ ...DEFAULT_LABELS, ...labelsProp }),
+    [labelsProp]
+  )
   const labelHeight = fontSize + LABEL_MARGIN
 
-  const year =
-    data.length > 0 ? getYear(parseISO(data[0].date)) : new Date().getFullYear()
+  const year = useMemo(
+    () =>
+      data.length > 0 ? getYear(parseISO(data[0].date)) : new Date().getFullYear(),
+    [data]
+  )
 
-  const totalCount =
-    typeof totalCountProp === "number"
-      ? totalCountProp
-      : data.reduce((sum, activity) => sum + activity.count, 0)
+  const totalCount = useMemo(
+    () =>
+      typeof totalCountProp === "number"
+        ? totalCountProp
+        : data.reduce((sum, activity) => sum + activity.count, 0),
+    [data, totalCountProp]
+  )
 
   const width = weeks.length * (blockSize + blockMargin) - blockMargin
   const height = labelHeight + (blockSize + blockMargin) * 7 - blockMargin
+
+  const contextValue = useMemo<ContributionGraphContextType>(
+    () => ({
+      data,
+      weeks,
+      blockMargin,
+      blockRadius,
+      blockSize,
+      fontSize,
+      labels,
+      labelHeight,
+      maxLevel,
+      totalCount,
+      weekStart,
+      year,
+      width,
+      height,
+    }),
+    [
+      data,
+      weeks,
+      blockMargin,
+      blockRadius,
+      blockSize,
+      fontSize,
+      labels,
+      labelHeight,
+      maxLevel,
+      totalCount,
+      weekStart,
+      year,
+      width,
+      height,
+    ]
+  )
 
   if (data.length === 0) {
     return null
   }
 
   return (
-    <ContributionGraphContext.Provider
-      value={{
-        data,
-        weeks,
-        blockMargin,
-        blockRadius,
-        blockSize,
-        fontSize,
-        labels,
-        labelHeight,
-        maxLevel,
-        totalCount,
-        weekStart,
-        year,
-        width,
-        height,
-      }}
-    >
+    <ContributionGraphContext.Provider value={contextValue}>
       <div
         className={cn("flex w-max max-w-full flex-col gap-2", className)}
         style={{ fontSize, ...style }}
@@ -317,7 +345,7 @@ export type ContributionGraphBlockProps = HTMLAttributes<SVGRectElement> & {
   weekIndex: number
 }
 
-export const ContributionGraphBlock = forwardRef<SVGRectElement, ContributionGraphBlockProps>(
+export const ContributionGraphBlock = memo(forwardRef<SVGRectElement, ContributionGraphBlockProps>(
   ({ activity, dayIndex, weekIndex, className, ...props }, ref) => {
     const { blockSize, blockMargin, blockRadius, labelHeight, maxLevel } =
       useContributionGraph()
@@ -345,7 +373,7 @@ export const ContributionGraphBlock = forwardRef<SVGRectElement, ContributionGra
       />
     )
   }
-)
+))
 ContributionGraphBlock.displayName = "ContributionGraphBlock"
 
 export type ContributionGraphCalendarProps = Omit<

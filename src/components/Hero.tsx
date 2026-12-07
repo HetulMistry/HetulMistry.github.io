@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { m } from "framer-motion";
 import { ArrowRight, Mail, MapPin } from "lucide-react";
 import { RuntimeFallback } from "@/components/3d/runtime/RuntimeFallback";
@@ -9,7 +10,7 @@ interface HeroProps {
   onInspectNextSection?: () => void;
 }
 
-export default function Hero({
+const Hero = memo(function Hero({
   canRenderScene,
   onInspectNextSection,
 }: HeroProps) {
@@ -41,7 +42,7 @@ export default function Hero({
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="mb-6 flex flex-wrap items-center gap-3"
           >
-            <div className="inline-flex items-center gap-2.5 rounded-md border border-white/10 bg-dark-900/85 px-3 py-1.5 font-mono text-xs text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur">
+            <div className="inline-flex items-center gap-2.5 rounded-md border border-white/10 bg-dark-900/92 px-3 py-1.5 font-mono text-xs text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -169,4 +170,6 @@ export default function Hero({
       </div>
     </section>
   );
-}
+});
+
+export default Hero;

@@ -1,6 +1,6 @@
+import { memo, useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { useTotalCommits } from "@/hooks/useTotalCommits";
 import { portfolioData } from "@/data/portfolioData";
 import { GitHubContributions } from "@/components/ui/github-contributions";
@@ -15,15 +15,17 @@ type AboutSection =
   | "workStyle";
 
 function AnimatedNumber({ value }: { value: number }) {
-  const [display, setDisplay] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   const hasAnimated = useRef(false);
 
   useEffect(() => {
-    if (value <= 0) return;
-
     const el = ref.current;
     if (!el) return;
+
+    if (value <= 0) {
+      el.textContent = "0";
+      return;
+    }
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -33,7 +35,7 @@ function AnimatedNumber({ value }: { value: number }) {
 
     const runAnimation = () => {
       if (reducedMotion || hasAnimated.current) {
-        rafId = requestAnimationFrame(() => setDisplay(value));
+        el.textContent = value.toLocaleString();
         return;
       }
       hasAnimated.current = true;
@@ -44,8 +46,12 @@ function AnimatedNumber({ value }: { value: number }) {
       const tick = (now: number) => {
         const progress = Math.min((now - start) / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
-        setDisplay(Math.round(eased * value));
-        if (progress < 1) rafId = requestAnimationFrame(tick);
+        el.textContent = Math.round(eased * value).toLocaleString();
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          el.textContent = value.toLocaleString();
+        }
       };
 
       rafId = requestAnimationFrame(tick);
@@ -68,10 +74,10 @@ function AnimatedNumber({ value }: { value: number }) {
     };
   }, [value]);
 
-  return <span ref={ref}>{(value <= 0 ? 0 : display).toLocaleString()}</span>;
+  return <span ref={ref}>{(value <= 0 ? 0 : value).toLocaleString()}</span>;
 }
 
-export default function About({ embedded = false }: { embedded?: boolean }) {
+const About = memo(function About({ embedded = false }: { embedded?: boolean }) {
   const { totalCommits, isLoading } = useTotalCommits();
   const [expanded, setExpanded] = useState<AboutSection>("expertise");
   const [copiedJson, setCopiedJson] = useState(false);
@@ -449,7 +455,9 @@ export default function About({ embedded = false }: { embedded?: boolean }) {
       {inner}
     </section>
   );
-}
+});
+
+export default About;
 
 interface ExpandableSectionProps {
   title: string;
@@ -489,23 +497,22 @@ function ExpandableSection({
         </span>
       </button>
 
-      <m.div
+      <div
         id={contentId}
-        initial={false}
-        animate={{
-          height: expanded ? "auto" : 0,
-          opacity: expanded ? 1 : 0,
-        }}
-        transition={{ duration: 0.18 }}
-        className="overflow-hidden"
+        aria-hidden={!expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
       >
-        <div className="border-t border-white/6 bg-dark-950/35 px-5 py-3">
-          <div className="border-l border-sky-400/20 pl-4">{content}</div>
-          <div className="mt-2 font-mono text-xs text-slate-500">
-            {closeToken}
+        <div className="overflow-hidden">
+          <div className="border-t border-white/6 bg-dark-950/35 px-5 py-3">
+            <div className="border-l border-sky-400/20 pl-4">{content}</div>
+            <div className="mt-2 font-mono text-xs text-slate-500">
+              {closeToken}
+            </div>
           </div>
         </div>
-      </m.div>
+      </div>
     </div>
   );
 }

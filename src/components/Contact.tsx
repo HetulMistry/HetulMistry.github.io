@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
@@ -6,7 +6,7 @@ import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
 
-export default function Contact({ embedded = false }: { embedded?: boolean }) {
+const Contact = memo(function Contact({ embedded = false }: { embedded?: boolean }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const socials = useMemo(
@@ -160,4 +160,6 @@ export default function Contact({ embedded = false }: { embedded?: boolean }) {
       </footer>
     </>
   );
-}
+});
+
+export default Contact;

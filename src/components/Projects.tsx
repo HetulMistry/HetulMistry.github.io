@@ -13,7 +13,7 @@ import {
   Monitor,
   RotateCcw,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { File, Folder, Tree } from "@/components/ui/file-tree";
 import {
   ContextMenu,
@@ -73,9 +73,61 @@ function StatusBadge({ status }: { status: Project["status"] }) {
   );
 }
 
-function EmbeddedPreview({ project }: { project: Project }) {
+function isSelfEmbedDemo(demoUrl?: string): boolean {
+  if (!demoUrl || typeof window === "undefined") return false;
+  try {
+    if (window.self !== window.top) return true;
+    const target = new URL(demoUrl, window.location.origin);
+    const current = window.location;
+    if (target.origin === current.origin) return true;
+    const norm = (host: string) => host.replace(/^www\./, "").toLowerCase();
+    return norm(target.hostname) === norm(current.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function EmbeddedPreview({
+  project,
+  deferPreview = false,
+}: {
+  project: Project;
+  deferPreview?: boolean;
+}) {
   const [iframeKey, setIframeKey] = useState(0);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [docked, setDocked] = useState(() => {
+    if (!deferPreview) return true;
+    if (typeof document !== "undefined") {
+      return document.querySelector('[data-hero-overlay="false"]') !== null;
+    }
+    return false;
+  });
+  const [settledForPreview, setSettledForPreview] = useState(() => !deferPreview);
+
+  useEffect(() => {
+    if (!deferPreview) return;
+    const onDocked = (e: Event) => {
+      const detail = (e as CustomEvent<{ docked: boolean }>).detail;
+      setDocked(Boolean(detail?.docked));
+    };
+    window.addEventListener("runtime:ide-docked", onDocked);
+    return () => window.removeEventListener("runtime:ide-docked", onDocked);
+  }, [deferPreview]);
+
+  useEffect(() => {
+    if (deferPreview && !docked) {
+      const id = window.setTimeout(() => setSettledForPreview(false), 0);
+      return () => window.clearTimeout(id);
+    }
+    const timer = window.setTimeout(() => setSettledForPreview(true), 280);
+    return () => window.clearTimeout(timer);
+  }, [deferPreview, docked]);
+
   const hasDemoUrl = project.status === "live" && !!project.demo;
+  const selfEmbedded = hasDemoUrl && isSelfEmbedDemo(project.demo);
+  const canRenderIframe =
+    hasDemoUrl && !selfEmbedded && (settledForPreview || manualOpen);
   const displayUrl = hasDemoUrl
     ? project.demo!.replace(/^https?:\/\//, "")
     : `github.com/${project.repo?.replace("https://github.com/", "") ?? ""}`;
@@ -122,7 +174,7 @@ function EmbeddedPreview({ project }: { project: Project }) {
       </div>
 
       <div className="aspect-16/9 max-h-[260px] w-full bg-[#090d16]">
-        {hasDemoUrl ? (
+        {canRenderIframe ? (
           <iframe
             key={iframeKey}
             src={project.demo}
@@ -130,6 +182,37 @@ function EmbeddedPreview({ project }: { project: Project }) {
             title={`${project.title} live preview`}
             loading="lazy"
           />
+        ) : hasDemoUrl ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
+            <StatusBadge status={project.status} />
+            <p className="font-display text-lg font-semibold text-white">
+              {project.title}
+            </p>
+            <p className="max-w-md text-xs leading-6 text-slate-400">
+              {selfEmbedded
+                ? "You are currently viewing this live application."
+                : "Interactive live preview initializes automatically when entering the IDE workspace."}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {!selfEmbedded && (
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-md border border-sky-400/30 bg-sky-400/10 px-3.5 py-1.5 font-mono text-xs font-medium text-sky-300 transition hover:border-sky-300 hover:text-white"
+                >
+                  Load Preview
+                </button>
+              )}
+              <a
+                href={project.demo}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
+              >
+                Open Live Site <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center">
             <StatusBadge status={project.status} />
@@ -230,14 +313,16 @@ function CollapsibleArchitecture({ projectId }: { projectId: string }) {
   );
 }
 
-export function ProjectDetails({
+export const ProjectDetails = memo(function ProjectDetails({
   project,
   commits,
   isLoading,
+  deferPreview = false,
 }: {
   project: Project;
   commits: ActivityCommit[];
   isLoading: boolean;
+  deferPreview?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<"preview" | "architecture">(
     "preview",
@@ -253,15 +338,13 @@ export function ProjectDetails({
     : "GitHub";
 
   return (
-    <AnimatePresence mode="wait">
-      <m.div
-        key={project.id}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -4 }}
-        transition={{ duration: 0.16 }}
-        className="flex h-full flex-col overflow-hidden"
-      >
+    <m.div
+      key={project.id}
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+      className="flex h-full flex-col overflow-hidden"
+    >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 bg-white/2 px-5 py-2.5">
           <div className="flex items-center gap-2">
             <ProjectFileIcon filename={project.filename} />
@@ -279,38 +362,26 @@ export function ProjectDetails({
             <button
               type="button"
               onClick={() => setActiveTab("preview")}
-              className={`relative inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition ${activeTab === "preview"
-                  ? "text-white"
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${
+                activeTab === "preview"
+                  ? "bg-white/10 text-white"
                   : "text-slate-400 hover:text-slate-200"
-                }`}
+              }`}
             >
-              {activeTab === "preview" && (
-                <m.span
-                  layoutId="ide-view-tab"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 rounded bg-white/10"
-                />
-              )}
-              <Monitor size={12} className="relative z-10" />
-              <span className="relative z-10">Preview</span>
+              <Monitor size={12} />
+              <span>Preview</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("architecture")}
-              className={`relative inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition ${activeTab === "architecture"
-                  ? "text-white"
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${
+                activeTab === "architecture"
+                  ? "bg-white/10 text-white"
                   : "text-slate-400 hover:text-slate-200"
-                }`}
+              }`}
             >
-              {activeTab === "architecture" && (
-                <m.span
-                  layoutId="ide-view-tab"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 rounded bg-white/10"
-                />
-              )}
-              <Layers size={12} className="relative z-10" />
-              <span className="relative z-10">Architecture</span>
+              <Layers size={12} />
+              <span>Architecture</span>
             </button>
           </div>
         </div>
@@ -334,7 +405,7 @@ export function ProjectDetails({
 
           <div className="my-5">
             {activeTab === "preview" ? (
-              <EmbeddedPreview project={project} />
+              <EmbeddedPreview project={project} deferPreview={deferPreview} />
             ) : (
               <div className="rounded-lg border border-white/10 bg-dark-950/50 p-5">
                 <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
@@ -389,10 +460,9 @@ export function ProjectDetails({
             )}
           </div>
         </div>
-      </m.div>
-    </AnimatePresence>
+    </m.div>
   );
-}
+});
 
 function DesktopExplorer({
   selectedId,

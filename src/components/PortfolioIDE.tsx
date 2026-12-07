@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo } from "react";
+import { lazy, memo, Suspense, useCallback, useMemo } from "react";
 import { m } from "framer-motion";
 import {
   Copy,
@@ -129,7 +129,7 @@ export interface PortfolioIDEProps {
   onScrollTop: () => void;
 }
 
-export function IdeHeaderPanel({
+export const IdeHeaderPanel = memo(function IdeHeaderPanel({
   activeFile,
   openTabs,
   terminalOpen,
@@ -151,7 +151,7 @@ export function IdeHeaderPanel({
   const activeMeta = getWorkspaceFileMeta(activeFile);
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#0a0e16]/95 backdrop-blur-md">
+    <div className="flex h-full w-full flex-col bg-[#0a0e16]/98">
       {/* Title Bar */}
       <div className="flex h-[44px] items-center justify-between gap-3 border-b border-white/8 px-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -234,7 +234,7 @@ export function IdeHeaderPanel({
                     type="button"
                     onClick={() => onCloseTab(tabId)}
                     aria-label={`Close ${meta.label}`}
-                    className="mr-1.5 rounded p-0.5 text-slate-500 opacity-0 transition hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                    className="mr-1.5 rounded p-0.5 text-slate-500 opacity-0 transition hover:bg-white/10 hover:text-white focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
                   >
                     <X size={12} />
                   </button>
@@ -246,9 +246,9 @@ export function IdeHeaderPanel({
       )}
     </div>
   );
-}
+});
 
-export function IdeExplorerPanel({
+export const IdeExplorerPanel = memo(function IdeExplorerPanel({
   activeFile,
   onOpenFile,
 }: {
@@ -271,7 +271,7 @@ export function IdeExplorerPanel({
   return (
     <aside
       aria-label="Workspace file explorer"
-      className="flex h-full w-full flex-col border-r border-white/8 bg-[#080b11]/95 backdrop-blur-md"
+      className="flex h-full w-full flex-col border-r border-white/8 bg-[#080b11]/98"
     >
       <div className="border-b border-white/6 px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         Explorer
@@ -409,16 +409,18 @@ export function IdeExplorerPanel({
       </div>
     </aside>
   );
-}
+});
 
-export function IdeEditorPanel({
+export const IdeEditorPanel = memo(function IdeEditorPanel({
   activeFile,
   activityData,
   isLoading,
+  deferPreview = false,
 }: {
   activeFile: WorkspaceFileId;
   activityData: Record<string, ActivityCommit[]>;
   isLoading: boolean;
+  deferPreview?: boolean;
 }) {
   const activeProject = useMemo(() => {
     if (!activeFile.startsWith("project:")) return null;
@@ -427,7 +429,7 @@ export function IdeEditorPanel({
   }, [activeFile]);
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[#0b0f17]/95 backdrop-blur-md">
+    <div className="h-full w-full overflow-y-auto bg-[#0b0f17]/98">
       <Suspense
         fallback={
           <div className="p-8 font-mono text-xs text-slate-500">
@@ -443,14 +445,15 @@ export function IdeEditorPanel({
             project={activeProject}
             commits={activityData[activeProject.id] ?? []}
             isLoading={isLoading}
+            deferPreview={deferPreview}
           />
         )}
       </Suspense>
     </div>
   );
-}
+});
 
-export function IdeStatusPanel({
+export const IdeStatusPanel = memo(function IdeStatusPanel({
   activeFile,
   terminalOpen,
   onToggleTerminal,
@@ -483,7 +486,7 @@ export function IdeStatusPanel({
       </div>
     </div>
   );
-}
+});
 
 /**
  * Full-page fallback IDE showcase for mobile, reduced-motion, or WebGL-unavailable contexts.

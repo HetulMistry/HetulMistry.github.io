@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Terminal as TerminalIcon, Trash2 } from "lucide-react";
 import { portfolioData } from "@/data/portfolioData";
 import type { ActivityCommit } from "@/hooks/useActivityData";
@@ -83,7 +83,7 @@ function resolveFileTarget(query: string): WorkspaceFileId | null {
   return null;
 }
 
-export function IdeTerminal({
+export const IdeTerminal = memo(function IdeTerminal({
   isOpen,
   onToggleOpen,
   activeFile,
@@ -499,4 +499,4 @@ export function IdeTerminal({
       )}
     </div>
   );
-}
+});

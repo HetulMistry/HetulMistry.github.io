@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from "framer-motion";
 import { ArrowDownRight, Copy, Menu, Search, Terminal, X } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 import {
   ContextMenu,
@@ -28,7 +28,7 @@ interface NavbarProps {
   onToggleTerminal: () => void;
 }
 
-export default function Navbar({
+const Navbar = memo(function Navbar({
   mobileOpen,
   onMobileOpenChange,
   onSearchClick,
@@ -81,6 +81,7 @@ export default function Navbar({
 
   useEffect(() => {
     const sectionIds = ["about", "skills", "projects", "contact"];
+    const observed = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -95,16 +96,30 @@ export default function Navbar({
 
     const observeAvailable = () => {
       for (const id of sectionIds) {
+        if (observed.has(id)) continue;
         const el = document.getElementById(id);
-        if (el) observer.observe(el);
+        if (el) {
+          observer.observe(el);
+          observed.add(id);
+        }
       }
+      return observed.size === sectionIds.length;
     };
 
-    observeAvailable();
-    const timer = window.setTimeout(observeAvailable, 1200);
+    let mutationObserver: MutationObserver | null = null;
+    if (!observeAvailable() && typeof MutationObserver !== "undefined") {
+      const targetRoot = document.querySelector("main") ?? document.body;
+      mutationObserver = new MutationObserver(() => {
+        if (observeAvailable()) {
+          mutationObserver?.disconnect();
+          mutationObserver = null;
+        }
+      });
+      mutationObserver.observe(targetRoot, { childList: true, subtree: true });
+    }
 
     return () => {
-      window.clearTimeout(timer);
+      mutationObserver?.disconnect();
       observer.disconnect();
     };
   }, []);
@@ -122,9 +137,9 @@ export default function Navbar({
 
   return (
     <nav
-      className={`fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition ${
+      className={`fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${
         scrolled
-          ? "border-b border-white/10 bg-dark-950/88 shadow-lg shadow-black/25 backdrop-blur-xl"
+          ? "border-b border-white/10 bg-dark-950/95 shadow-lg shadow-black/25"
           : "bg-transparent"
       }`}
     >
@@ -271,7 +286,7 @@ export default function Navbar({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -20, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="relative z-50 border-b border-white/10 bg-dark-950/96 backdrop-blur-xl lg:hidden"
+              className="relative z-50 border-b border-white/10 bg-dark-950/98 lg:hidden"
               id="mobile-menu"
             >
               <div className="flex flex-col gap-1 px-6 pb-6">
@@ -320,4 +335,6 @@ export default function Navbar({
       </AnimatePresence>
     </nav>
   );
-}
+});
+
+export default Navbar;
