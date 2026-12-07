@@ -59,6 +59,7 @@ export function LazySection({
 
     const el = sectionRef.current;
     let observer: IntersectionObserver | null = null;
+    let fallbackTimer: number | undefined;
     if (el && typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver(
         (entries) => {
@@ -71,16 +72,12 @@ export function LazySection({
       );
       observer.observe(el);
     } else {
-      const timer = window.setTimeout(() => setShouldLoad(true), 0);
-      return () => {
-        window.clearTimeout(timer);
-        window.removeEventListener(PORTFOLIO_REVEAL_EVENT, onReveal);
-        window.removeEventListener("hashchange", onHash);
-      };
+      fallbackTimer = window.setTimeout(() => setShouldLoad(true), 0);
     }
 
     return () => {
       observer?.disconnect();
+      window.clearTimeout(fallbackTimer);
       window.removeEventListener(PORTFOLIO_REVEAL_EVENT, onReveal);
       window.removeEventListener("hashchange", onHash);
     };

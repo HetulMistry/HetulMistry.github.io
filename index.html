@@ -21,6 +21,20 @@
     <meta charset="UTF-8" />
     <meta name="theme-color" content="#08090c" />
     <meta name="color-scheme" content="dark light" />
+    <script>
+      // Apply the saved theme before first paint to avoid a dark flash in light mode.
+      try {
+        if (localStorage.getItem("portfolio-theme") === "light") {
+          var root = document.documentElement;
+          root.classList.remove("dark");
+          root.classList.add("light");
+          root.style.colorScheme = "light";
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", "#f4f7fb");
+        }
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="author" content="Hetul Mistry" />
     <meta name="robots" content="index, follow" />
