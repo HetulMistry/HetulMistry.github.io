@@ -57,27 +57,34 @@ export default defineConfig(({ mode }) => {
         : []),
     ],
     build: {
-      rollupOptions: {
+      // Three.js (vendor-three) is ~700 KB minified and loaded strictly on-demand
+      // after Hero first paint via lazy RuntimeCanvas.
+      chunkSizeWarningLimit: 750,
+      rolldownOptions: {
         output: {
-          manualChunks(rawId) {
-            const id = rawId.replace(/\\/g, "/");
-            if (id.includes("/node_modules/three/")) {
-              return "vendor-three";
-            }
-            if (id.includes("/node_modules/@react-three/")) {
-              return "vendor-r3f";
-            }
-            if (id.includes("/node_modules/framer-motion/")) {
-              return "vendor-motion";
-            }
-            if (
-              id.includes("/node_modules/radix-ui/") ||
-              id.includes("/node_modules/@radix-ui/") ||
-              id.includes("/node_modules/cmdk/")
-            ) {
-              return "vendor-ui";
-            }
-            return undefined;
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor-react",
+                priority: 50,
+                test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler|react-router(?:-dom)?)[\\/]/,
+              },
+              {
+                name: "vendor-three",
+                priority: 40,
+                test: /[\\/]node_modules[\\/]three[\\/]/,
+              },
+              {
+                name: "vendor-r3f",
+                priority: 35,
+                test: /[\\/]node_modules[\\/]@react-three[\\/]/,
+              },
+              {
+                name: "vendor-motion",
+                priority: 30,
+                test: /[\\/]node_modules[\\/](?:framer-motion|motion-dom|motion-utils)[\\/]/,
+              },
+            ],
           },
         },
       },

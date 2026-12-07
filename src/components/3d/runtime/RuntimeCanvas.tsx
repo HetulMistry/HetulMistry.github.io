@@ -29,6 +29,7 @@ interface RuntimeCanvasProps {
   ideProps: Omit<SpatialIDEContentProps, "activityData" | "activityLoading">;
   onClickPanel: (panel: HeroPanelKind) => void;
   onContextLost: () => void;
+  onReady?: () => void;
 }
 
 class WebGLErrorBoundary extends Component<
@@ -54,10 +55,19 @@ class WebGLErrorBoundary extends Component<
 function supportsWebGL(): boolean {
   if (typeof document === "undefined") return false;
   try {
+    if (!window.WebGLRenderingContext) return false;
     const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const attrs: WebGLContextAttributes = {
+      alpha: false,
+      depth: false,
+      stencil: false,
+      antialias: false,
+      preserveDrawingBuffer: false,
+    };
     return Boolean(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+      canvas.getContext("webgl2", attrs) || canvas.getContext("webgl", attrs),
     );
   } catch {
     return false;
@@ -217,6 +227,7 @@ export default function RuntimeCanvas({
   ideProps,
   onClickPanel,
   onContextLost,
+  onReady,
 }: RuntimeCanvasProps) {
   const [store] = useState<RuntimeStore>(() => createRuntimeStore());
   const layoutCacheRef = useRef<LayoutGeometryCache>(createLayoutCache());
@@ -342,7 +353,8 @@ export default function RuntimeCanvas({
 
   const handleFirstFrame = useCallback(() => {
     setFrameReady(true);
-  }, []);
+    onReady?.();
+  }, [onReady]);
 
   if (!webglSupported) {
     return null;
@@ -373,6 +385,8 @@ export default function RuntimeCanvas({
               toneMappingExposure: 1.06,
             }}
             onCreated={({ gl }) => {
+              // Skip synchronous GL shader/program log queries in production builds
+              gl.debug.checkShaderErrors = import.meta.env.DEV;
               const canvas = gl.domElement;
               canvas.addEventListener("webglcontextlost", (event) => {
                 event.preventDefault();

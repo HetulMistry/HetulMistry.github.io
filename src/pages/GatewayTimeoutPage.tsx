@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 import { Terminal, AnimatedSpan } from "@/components/ui/terminal";
 import { ErrorPageLayout } from "@/components/ErrorPageLayout";
+import { MotionProvider } from "@/lib/motion";
 import { useFormattedTimestamp } from "@/hooks/useFormattedTimestamp";
 
 export default function GatewayTimeoutPage() {
@@ -15,7 +16,8 @@ export default function GatewayTimeoutPage() {
     "Gateway timeout: upstream server unresponsive";
 
   return (
-    <ErrorPageLayout
+    <MotionProvider>
+      <ErrorPageLayout
       pageTitle="504 - Gateway Timeout | Hetul Mistry"
       badge="Network Timeout"
       code="504"
@@ -71,5 +73,6 @@ export default function GatewayTimeoutPage() {
         </>
       }
     />
+    </MotionProvider>
   );
 }

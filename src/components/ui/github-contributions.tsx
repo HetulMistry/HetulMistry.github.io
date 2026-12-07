@@ -4,7 +4,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { format, parseISO } from "date-fns"
 
 import { cn } from "@/lib/utils"
-import { Spinner } from "@/components/ui/spinner"
 import type { Activity } from "@/components/ui/contribution-graph"
 import {
   ContributionGraph,
@@ -264,8 +263,15 @@ export const GitHubContributions = memo(function GitHubContributions({
 
 export function GitHubContributionsFallback() {
   return (
-    <div className="flex h-40 w-full items-center justify-center rounded-lg border border-white/5 bg-slate-900/10">
-      <Spinner className="h-6 w-6 text-slate-500" />
+    <div
+      aria-label="Loading GitHub contributions"
+      className="flex h-40 w-full flex-col justify-between rounded-lg border border-white/5 bg-slate-900/15 p-4"
+    >
+      <div className="skeleton-block h-24 w-full rounded" />
+      <div className="flex items-center justify-between">
+        <span className="skeleton-block h-3.5 w-48 rounded" />
+        <span className="skeleton-block h-3.5 w-24 rounded" />
+      </div>
     </div>
   )
 }

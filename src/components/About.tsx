@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { Check, Copy } from "lucide-react";
+import { MotionProvider } from "@/lib/motion";
 import { useTotalCommits } from "@/hooks/useTotalCommits";
 import { portfolioData } from "@/data/portfolioData";
 import { GitHubContributions } from "@/components/ui/github-contributions";
@@ -77,7 +78,13 @@ function AnimatedNumber({ value }: { value: number }) {
   return <span ref={ref}>{(value <= 0 ? 0 : value).toLocaleString()}</span>;
 }
 
-const About = memo(function About({ embedded = false }: { embedded?: boolean }) {
+const About = memo(function About({
+  embedded = false,
+  asSection = true,
+}: {
+  embedded?: boolean;
+  asSection?: boolean;
+}) {
   const { totalCommits, isLoading } = useTotalCommits();
   const [expanded, setExpanded] = useState<AboutSection>("expertise");
   const [copiedJson, setCopiedJson] = useState(false);
@@ -448,12 +455,14 @@ const About = memo(function About({ embedded = false }: { embedded?: boolean }) 
     </div>
   );
 
-  if (embedded) return inner;
+  if (embedded || !asSection) return <MotionProvider>{inner}</MotionProvider>;
 
   return (
-    <section id="about" className="section-shell">
-      {inner}
-    </section>
+    <MotionProvider>
+      <section id="about" className="section-shell">
+        {inner}
+      </section>
+    </MotionProvider>
   );
 });
 

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Terminal, AnimatedSpan } from "@/components/ui/terminal";
 import { ErrorPageLayout } from "@/components/ErrorPageLayout";
+import { MotionProvider } from "@/lib/motion";
 import { useFormattedTimestamp } from "@/hooks/useFormattedTimestamp";
 
 export default function NotFoundPage() {
@@ -14,7 +15,8 @@ export default function NotFoundPage() {
   };
 
   return (
-    <ErrorPageLayout
+    <MotionProvider>
+      <ErrorPageLayout
       pageTitle="404 - Page Not Found | Hetul Mistry"
       badge="Route Error"
       code="404"
@@ -96,5 +98,6 @@ export default function NotFoundPage() {
         </>
       }
     />
+    </MotionProvider>
   );
 }

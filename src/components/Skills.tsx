@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Braces, Database, GitBranch, LayoutTemplate } from "lucide-react";
+import { MotionProvider } from "@/lib/motion";
 import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData, type SkillCategory } from "@/data/portfolioData";
@@ -30,7 +31,13 @@ function resolveSpotlightColor(hex: string): string {
   return `rgba(${r}, ${g}, ${b}, 0.14)`;
 }
 
-const Skills = memo(function Skills({ embedded = false }: { embedded?: boolean }) {
+const Skills = memo(function Skills({
+  embedded = false,
+  asSection = true,
+}: {
+  embedded?: boolean;
+  asSection?: boolean;
+}) {
   const inner = (
     <div className={embedded ? "p-6" : "mx-auto max-w-7xl px-6"}>
       <div
@@ -118,12 +125,14 @@ const Skills = memo(function Skills({ embedded = false }: { embedded?: boolean }
     </div>
   );
 
-  if (embedded) return inner;
+  if (embedded || !asSection) return <MotionProvider>{inner}</MotionProvider>;
 
   return (
-    <section id="skills" className="section-shell relative">
-      {inner}
-    </section>
+    <MotionProvider>
+      <section id="skills" className="section-shell relative">
+        {inner}
+      </section>
+    </MotionProvider>
   );
 });
 

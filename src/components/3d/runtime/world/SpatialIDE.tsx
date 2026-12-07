@@ -420,10 +420,9 @@ export const SpatialIDE = memo(function SpatialIDE({
         className="spatial-hero-overlay group absolute inset-0 z-30 flex cursor-pointer flex-col justify-between border border-white/8 bg-transparent p-3 transition-colors duration-200 hover:border-(--panel-accent) hover:bg-sky-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         <div
-          className="inline-flex w-fit items-center gap-2 rounded border px-2 py-1 font-mono text-[10px] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="inline-flex w-fit items-center gap-2 rounded border bg-[#090d15]/95 px-2 py-1 font-mono text-[10px] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
           style={{
             borderColor: `${meta.accent}66`,
-            backgroundColor: "rgba(9, 13, 21, 0.94)",
             color: meta.accent,
           }}
         >

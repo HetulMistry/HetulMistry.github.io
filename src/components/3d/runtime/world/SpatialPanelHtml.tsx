@@ -201,15 +201,18 @@ export function SpatialPanelHtml({
   }, [invalidate]);
 
   React.useLayoutEffect(() => {
-    if (!rootRef.current) return;
-    rootRef.current.render(
-      <div ref={transformOuterRef} style={outerStyle}>
-        <div ref={transformInnerRef} style={innerStyle}>
-          <PortalMountNotifier onCommitted={handlePortalCommitted} />
-          {children}
-        </div>
-      </div>,
-    );
+    const root = rootRef.current;
+    if (!root) return;
+    React.startTransition(() => {
+      root.render(
+        <div ref={transformOuterRef} style={outerStyle}>
+          <div ref={transformInnerRef} style={innerStyle}>
+            <PortalMountNotifier onCommitted={handlePortalCommitted} />
+            {children}
+          </div>
+        </div>,
+      );
+    });
   }, [children, outerStyle, innerStyle, handlePortalCommitted]);
 
   useFrame(() => {

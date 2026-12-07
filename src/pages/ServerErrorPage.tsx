@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 import { Terminal, AnimatedSpan } from "@/components/ui/terminal";
 import { ErrorPageLayout } from "@/components/ErrorPageLayout";
+import { MotionProvider } from "@/lib/motion";
 import { useFormattedTimestamp } from "@/hooks/useFormattedTimestamp";
 
 function readStoredError() {
@@ -33,7 +34,8 @@ export default function ServerErrorPage() {
   }, [searchParams]);
 
   return (
-    <ErrorPageLayout
+    <MotionProvider>
+      <ErrorPageLayout
       pageTitle="500 - Internal Server Error | Hetul Mistry"
       badge="Application Error"
       code="500"
@@ -109,5 +111,6 @@ export default function ServerErrorPage() {
         </>
       }
     />
+    </MotionProvider>
   );
 }
