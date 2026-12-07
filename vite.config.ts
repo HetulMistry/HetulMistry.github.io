@@ -47,13 +47,13 @@ export default defineConfig(({ mode }) => {
       consoleApiPlugin(env),
       ...(shouldAnalyze
         ? [
-            visualizer({
-              open: false,
-              gzipSize: true,
-              brotliSize: true,
-              filename: "stats.html",
-            }),
-          ]
+          visualizer({
+            open: false,
+            gzipSize: true,
+            brotliSize: true,
+            filename: "stats.html",
+          }),
+        ]
         : []),
     ],
     build: {
@@ -86,12 +86,12 @@ export default defineConfig(({ mode }) => {
     // `vercel dev` serves /api/* natively, so enabling this unconditionally would loop.
     ...(mode === "mock"
       ? {
-          server: {
-            proxy: {
-              "/api": "http://localhost:3000",
-            },
+        server: {
+          proxy: {
+            "/api": "http://localhost:3000",
           },
-        }
+        },
+      }
       : {}),
   };
 });
