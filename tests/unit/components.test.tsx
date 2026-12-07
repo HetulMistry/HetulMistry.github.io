@@ -2,7 +2,8 @@ import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IdeTerminal } from "../../src/components/IdeTerminal";
-import PortfolioIDE, { IdeHeaderPanel } from "../../src/components/PortfolioIDE";
+import PortfolioIDE, { IdeExplorerPanel, IdeHeaderPanel } from "../../src/components/PortfolioIDE";
+import { Command, CommandItem, CommandList } from "../../src/components/ui/command";
 import { ProjectDetails } from "../../src/components/Projects";
 import { SpotlightCard } from "../../src/components/ui/spotlight-card";
 import { GitHubContributions } from "../../src/components/ui/github-contributions";
@@ -247,6 +248,28 @@ describe("React component & hook white-box tests", () => {
       expect(screen.getByLabelText("Workspace & IDE Showcase")).toBeInTheDocument();
     });
     expect(screen.getByText("UTF-8")).toBeInTheDocument();
+  });
+
+  it("uses straight left accent borders without left-corner rounding on explorer and command items", () => {
+    render(
+      <>
+        <IdeExplorerPanel activeFile="about" onOpenFile={vi.fn()} />
+        <Command>
+          <CommandList>
+            <CommandItem>Test Item</CommandItem>
+          </CommandList>
+        </Command>
+      </>,
+    );
+
+    const activeExplorerBtn = screen.getByRole("button", { name: "about.json" });
+    expect(activeExplorerBtn.className).toContain("rounded-none");
+    expect(activeExplorerBtn.className).toContain("border-l-2");
+    expect(activeExplorerBtn.className).not.toContain("rounded-md");
+
+    const cmdItem = screen.getByText("Test Item").closest("[data-slot='command-item']")!;
+    expect(cmdItem.className).toContain("rounded-l-none");
+    expect(cmdItem.className).toContain("border-l-2");
   });
 
   it("ErrorBoundary records lastError in sessionStorage and redirects to /500", () => {
