@@ -1,103 +1,183 @@
-import { useTheme } from "@/lib/theme";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useDragOrbit,
+  useInViewport,
+  usePrefersReducedMotion,
+} from "@/hooks/useCss3d";
+
+interface RuntimeFallbackProps {
+  /** Called when the scene is tapped (not dragged) or activated by keyboard. */
+  onActivate?: () => void;
+}
+
+type PanelStyle = CSSProperties & {
+  "--px"?: number;
+  "--py"?: number;
+  "--pz"?: number;
+  "--pry"?: number;
+};
+
+const EXPLORER_ROWS = [62, 48, 70, 40, 56, 44];
+const EDITOR_LINES: { width: number; indent: number; tone: string }[] = [
+  { width: 46, indent: 0, tone: "css3d-tone-purple" },
+  { width: 64, indent: 0, tone: "css3d-tone-green" },
+  { width: 52, indent: 8, tone: "css3d-tone-line" },
+  { width: 70, indent: 8, tone: "css3d-tone-accent" },
+  { width: 38, indent: 16, tone: "css3d-tone-line" },
+  { width: 58, indent: 8, tone: "css3d-tone-green" },
+];
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
 
 /**
- * Lightweight SVG representation of the Spatial IDE for mobile viewports,
- * reduced-motion mode, slow connections, or WebGL fallback.
+ * Spatial IDE for viewports that don't run the WebGL runtime (phones, tablets,
+ * reduced motion, missing WebGL). Built from CSS 3D transforms instead of a
+ * canvas: the panels float apart in depth and click together as the card
+ * scrolls up, mirroring the desktop choreography, and can be dragged to orbit.
  */
-export function RuntimeFallback() {
-  const { isLight } = useTheme();
-  const panelBg = isLight ? "#f1f5f9" : "#0c1018";
-  const statusBg = isLight ? "#e2e8f0" : "#090c12";
-  const panelStroke = isLight ? "#94a3b8" : "#334155";
-  const gradStart = isLight ? "#ffffff" : "#1e293b";
-  const gradEnd = isLight ? "#e2e8f0" : "#090a0d";
-  const accent = isLight ? "#0284c7" : "#38BDF8";
-  const codeLine = isLight ? "#334155" : "#E5E7EB";
+export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const orbit = useDragOrbit({ onTap: onActivate });
+  const reducedMotion = usePrefersReducedMotion();
+  const inView = useInViewport(stageRef);
+
+  // Scroll-linked assembly: exploded low in the viewport, joined near the top.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (reducedMotion) {
+      stage.style.setProperty("--spread", "0.5");
+      return;
+    }
+    if (!inView) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = stage.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const centre = rect.top + rect.height / 2;
+      const spread = clamp((centre - vh * 0.18) / (vh * 0.62), 0, 1);
+      stage.style.setProperty("--spread", spread.toFixed(3));
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [inView, reducedMotion]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!onActivate) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onActivate();
+    }
+  };
 
   return (
     <div
-      className="surface-card relative overflow-hidden rounded-lg p-5"
+      className="surface-card css3d-scope relative overflow-hidden rounded-lg p-5"
       aria-label="RUNTIME Spatial IDE preview"
     >
-      <div className="mb-3 flex items-center justify-between border-b border-white/8 pb-2.5 font-mono text-[11px]">
+      <div className="mb-2 flex items-center justify-between border-b border-white/8 pb-2.5 font-mono text-[11px]">
         <span className="text-slate-400">~/hetulmistry/index.tsx</span>
         <span className="text-sky-400">SPATIAL IDE</span>
       </div>
 
-      <svg
-        viewBox="0 0 320 156"
-        className="w-full"
-        role="img"
-        aria-label="Layered spatial IDE workspace preview"
+      <div
+        ref={stageRef}
+        className={`css3d-stage ${inView ? "" : "css3d-paused"}`}
+        data-dragging="false"
+        role={onActivate ? "button" : "img"}
+        tabIndex={onActivate ? 0 : undefined}
+        aria-label={
+          onActivate
+            ? "3D workspace preview. Drag to orbit, or activate to open the projects workspace"
+            : "3D workspace preview. Drag to orbit"
+        }
+        {...orbit}
+        onKeyDown={handleKeyDown}
       >
-        <defs>
-          <linearGradient id="rtFrameGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={gradStart} stopOpacity="0.88" />
-            <stop offset="100%" stopColor={gradEnd} stopOpacity="0.96" />
-          </linearGradient>
-        </defs>
+        <div className="css3d-rig" aria-hidden="true">
+          <div className="css3d-sway">
+            <div className="css3d-floor" />
 
-        <rect
-          x="24"
-          y="20"
-          width="62"
-          height="100"
-          rx="4"
-          fill={panelBg}
-          stroke={panelStroke}
-          strokeWidth="1"
-        />
-        <rect
-          x="94"
-          y="12"
-          width="150"
-          height="108"
-          rx="4"
-          fill="url(#rtFrameGrad)"
-          stroke={accent}
-          strokeOpacity="0.55"
-          strokeWidth="1"
-        />
-        <rect
-          x="252"
-          y="22"
-          width="40"
-          height="96"
-          rx="4"
-          fill={panelBg}
-          stroke={panelStroke}
-          strokeWidth="1"
-        />
-        <line x1="108" y1="32" x2="188" y2="32" stroke="#A78BFA" strokeWidth="3" strokeLinecap="round" />
-        <line x1="108" y1="46" x2="212" y2="46" stroke="#34D399" strokeWidth="3" strokeLinecap="round" />
-        <line x1="116" y1="62" x2="196" y2="62" stroke={codeLine} strokeOpacity="0.7" strokeWidth="3" strokeLinecap="round" />
-        <rect
-          x="100"
-          y="74"
-          width="138"
-          height="18"
-          rx="3"
-          fill={accent}
-          fillOpacity="0.16"
-          stroke={accent}
-          strokeOpacity="0.7"
-        />
-        <line x1="110" y1="83" x2="216" y2="83" stroke={accent} strokeWidth="3" strokeLinecap="round" />
-        <rect
-          x="52"
-          y="126"
-          width="216"
-          height="18"
-          rx="3"
-          fill={statusBg}
-          stroke={panelStroke}
-          strokeWidth="1"
-        />
-        <line x1="64" y1="135" x2="174" y2="135" stroke="#10B981" strokeOpacity="0.85" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
+            <div
+              className="css3d-panel css3d-backplate"
+              style={{ "--pz": -70 } as PanelStyle}
+            />
 
-      <p className="mt-2 font-mono text-[11px] text-slate-400">
-        Scroll down to enter the interactive IDE workspace &amp; terminal.
+            <div
+              className="css3d-panel css3d-header"
+              style={{ "--py": -16, "--pz": 34 } as PanelStyle}
+            >
+              <span className="css3d-dot bg-[#ff5f57]" />
+              <span className="css3d-dot bg-[#ffbd2e]" />
+              <span className="css3d-dot bg-[#28c840]" />
+              <span className="css3d-path">src › projects › portfolio.tsx</span>
+            </div>
+
+            <div
+              className="css3d-panel css3d-explorer"
+              style={{ "--px": -22, "--pz": 56, "--pry": 16 } as PanelStyle}
+            >
+              <span className="css3d-label">EXPLORER</span>
+              {EXPLORER_ROWS.map((width, i) => (
+                <span
+                  key={i}
+                  className={`css3d-row ${i === 2 ? "css3d-row-active" : ""}`}
+                  style={{ width: `${width}%`, marginLeft: i > 1 ? "10%" : 0 }}
+                />
+              ))}
+            </div>
+
+            <div
+              className="css3d-panel css3d-editor"
+              style={{ "--pz": 8 } as PanelStyle}
+            >
+              {EDITOR_LINES.map((line, i) => (
+                <span
+                  key={i}
+                  className={`css3d-code ${line.tone} ${i === 3 ? "css3d-code-active" : ""}`}
+                  style={{ width: `${line.width}%`, marginLeft: `${line.indent}%` }}
+                />
+              ))}
+            </div>
+
+            <div
+              className="css3d-panel css3d-terminal"
+              style={{ "--py": 18, "--pz": 82 } as PanelStyle}
+            >
+              <span className="css3d-prompt">$</span>
+              <span className="css3d-cmd">npm run dev</span>
+              <span className="css3d-cursor css3d-anim" />
+            </div>
+
+            <div
+              className="css3d-panel css3d-chip"
+              style={{ "--px": 14, "--py": -6, "--pz": 110 } as PanelStyle}
+            >
+              <span className="css3d-live css3d-anim" />
+              Live
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-1 font-mono text-[11px] text-slate-400">
+        {onActivate
+          ? "Drag to orbit · tap to open the IDE workspace"
+          : "Drag to orbit the workspace"}
       </p>
     </div>
   );

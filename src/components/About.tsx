@@ -5,6 +5,7 @@ import { MotionProvider } from "@/lib/motion";
 import { useTotalCommits } from "@/hooks/useTotalCommits";
 import { portfolioData } from "@/data/portfolioData";
 import { GitHubContributions } from "@/components/ui/github-contributions";
+import { SectionEmblem } from "@/components/3d/css/SectionEmblem";
 import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 
@@ -130,12 +131,19 @@ const About = memo(function About({
         </m.div>
 
         {!embedded && (
-          <Section3DAnchor
-            section="about"
-            domId="about-3d-anchor"
-            label="// COMMIT TELEMETRY"
-            className="h-44 w-64 shrink-0"
-          />
+          <>
+            <SectionEmblem
+              section="about"
+              label="// COMMIT TELEMETRY"
+              caption="A week of commit cadence orbiting the core."
+            />
+            <Section3DAnchor
+              section="about"
+              domId="about-3d-anchor"
+              label="// COMMIT TELEMETRY"
+              className="h-44 w-64 shrink-0"
+            />
+          </>
         )}
       </div>
 

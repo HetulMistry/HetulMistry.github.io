@@ -44,7 +44,7 @@ const Hero = memo(function Hero({
       {!canRenderScene && (
         <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center lg:left-[52%] lg:flex">
           <div className="w-full max-w-md">
-            <RuntimeFallback />
+            <RuntimeFallback onActivate={onInspectNextSection} />
           </div>
         </div>
       )}
@@ -114,7 +114,7 @@ const Hero = memo(function Hero({
           {/* Inline fallback for phones and tablets, where the side preview would overlap the copy */}
           {!canRenderScene && (
             <div className="mt-8 max-w-xl lg:hidden">
-              <RuntimeFallback />
+              <RuntimeFallback onActivate={onInspectNextSection} />
             </div>
           )}
 

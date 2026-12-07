@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Braces, Database, GitBranch, LayoutTemplate } from "lucide-react";
 import { MotionProvider } from "@/lib/motion";
+import { SectionEmblem } from "@/components/3d/css/SectionEmblem";
 import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData, type SkillCategory } from "@/data/portfolioData";
@@ -65,12 +66,19 @@ const Skills = memo(function Skills({
         </m.div>
 
         {!embedded && (
-          <Section3DAnchor
-            section="skills"
-            domId="skills-3d-anchor"
-            label="// 4-LAYER STACK"
-            className="h-44 w-64 shrink-0"
-          />
+          <>
+            <SectionEmblem
+              section="skills"
+              label="// 4-LAYER STACK"
+              caption="Frontend, backend, data and tooling layers."
+            />
+            <Section3DAnchor
+              section="skills"
+              domId="skills-3d-anchor"
+              label="// 4-LAYER STACK"
+              className="h-44 w-64 shrink-0"
+            />
+          </>
         )}
       </div>
 

@@ -3,6 +3,7 @@ import { m } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { MotionProvider } from "@/lib/motion";
+import { SectionEmblem } from "@/components/3d/css/SectionEmblem";
 import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
@@ -65,7 +66,7 @@ const Contact = memo(function Contact({
             : "border-y border-white/10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center"
         }`}
       >
-        <div className="relative flex items-center gap-6">
+        <div className="relative flex flex-col items-stretch gap-6 lg:flex-row lg:items-center">
           <div>
             <span className="section-kicker">
               // {portfolioData.contact.title}
@@ -98,12 +99,19 @@ const Contact = memo(function Contact({
           </div>
 
           {!embedded && (
-            <Section3DAnchor
-              section="contact"
-              domId="contact-3d-anchor"
-              label="// DEPLOYMENT RELAY"
-              className="h-44 w-48 shrink-0 xl:flex"
-            />
+            <>
+              <SectionEmblem
+                section="contact"
+                label="// DEPLOYMENT RELAY"
+                caption="Signals routed from you to my inbox."
+              />
+              <Section3DAnchor
+                section="contact"
+                domId="contact-3d-anchor"
+                label="// DEPLOYMENT RELAY"
+                className="h-44 w-48 shrink-0 xl:flex"
+              />
+            </>
           )}
         </div>
 
