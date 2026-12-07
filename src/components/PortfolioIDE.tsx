@@ -1,5 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useMemo } from "react";
 import { m } from "framer-motion";
+import { MotionProvider } from "@/lib/motion";
+import { IdeBufferSkeleton } from "@/components/ui/skeletons";
 import {
   Copy,
   Cpu,
@@ -9,10 +11,13 @@ import {
   FolderOpen,
   GitBranch,
   Mail,
+  Moon,
   Search,
+  Sun,
   Terminal as TerminalIcon,
   X,
 } from "lucide-react";
+import { toggleTheme, useTheme } from "@/lib/theme";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -149,6 +154,7 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
   showTabs?: boolean;
 }) {
   const activeMeta = getWorkspaceFileMeta(activeFile);
+  const { isLight } = useTheme();
 
   return (
     <div className="flex h-full w-full flex-col bg-[#0a0e16]/98">
@@ -196,6 +202,21 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
           >
             <TerminalIcon size={12} />
             <span>Terminal</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+            aria-pressed={isLight}
+            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/4 text-slate-300 transition hover:border-sky-400/35 hover:text-white"
+          >
+            {isLight ? (
+              <Moon size={12} className="text-sky-600" />
+            ) : (
+              <Sun size={12} className="text-amber-300" />
+            )}
           </button>
         </div>
       </div>
@@ -430,13 +451,7 @@ export const IdeEditorPanel = memo(function IdeEditorPanel({
 
   return (
     <div className="h-full w-full overflow-y-auto bg-[#0b0f17]/98">
-      <Suspense
-        fallback={
-          <div className="p-8 font-mono text-xs text-slate-500">
-            Loading workspace buffer...
-          </div>
-        }
-      >
+      <Suspense fallback={<IdeBufferSkeleton />}>
         {activeFile === "about" && <About embedded />}
         {activeFile === "skills" && <Skills embedded />}
         {activeFile === "contact" && <Contact embedded />}
@@ -504,11 +519,12 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
   );
 
   return (
-    <section
-      id="projects"
-      aria-label="Workspace & IDE Showcase"
-      className="section-shell"
-    >
+    <MotionProvider>
+      <section
+        id="projects"
+        aria-label="Workspace & IDE Showcase"
+        className="section-shell"
+      >
       <div id="workspace" className="mx-auto max-w-7xl px-6">
         <m.div
           initial={{ opacity: 0, y: 20 }}
@@ -608,5 +624,6 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
         </div>
       </div>
     </section>
+    </MotionProvider>
   );
 }

@@ -5,16 +5,14 @@ import {
   ArrowUpRight,
   Copy,
   Cpu,
-  FileCode2,
-  FileJson,
-  FileText,
   FolderGit2,
   Mail,
+  Moon,
   Search,
+  Sun,
   Terminal as TerminalIcon,
   User,
 } from "lucide-react";
-import { FaGithub, FaLinkedin } from "react-icons/fa";
 import Hero from "@/components/Hero";
 import type {
   TerminalCommandRequest,
@@ -22,17 +20,7 @@ import type {
 } from "@/components/IdeTerminal";
 import Navbar from "@/components/Navbar";
 import { portfolioData } from "@/data/portfolioData";
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandFooter,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-  CommandShortcut,
-} from "@/components/ui/command";
+import { toggleTheme, useTheme } from "@/lib/theme";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -42,6 +30,14 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { LazySection } from "@/components/ui/LazySection";
+import { revealPortfolioSection } from "@/lib/section-reveal";
+import {
+  AboutSkeleton,
+  ContactSkeleton,
+  PortfolioIDESkeleton,
+  SkillsSkeleton,
+} from "@/components/ui/skeletons";
 
 const About = lazy(() => import("@/components/About"));
 const Skills = lazy(() => import("@/components/Skills"));
@@ -49,6 +45,9 @@ const Contact = lazy(() => import("@/components/Contact"));
 const PortfolioIDE = lazy(() => import("@/components/PortfolioIDE"));
 const RuntimeCanvas = lazy(
   () => import("@/components/3d/runtime/RuntimeCanvas"),
+);
+const CommandPaletteModal = lazy(
+  () => import("@/components/CommandPaletteModal"),
 );
 
 type NetworkInformation = {
@@ -64,7 +63,8 @@ const SectionDivider = () => (
   </div>
 );
 
-function scrollTo(id: string) {
+function scrollToSection(id: string) {
+  revealPortfolioSection(id);
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -72,23 +72,11 @@ const allProjects = portfolioData.projectsSection.categories.flatMap(
   (category) => category.projects,
 );
 
-function getProjectFileIcon(filename: string) {
-  if (filename.endsWith(".tsx")) {
-    return <FileCode2 className="text-sky-400!" />;
-  }
-  if (filename.endsWith(".ts")) {
-    return <FileCode2 className="text-indigo-400!" />;
-  }
-  if (filename.endsWith(".js")) {
-    return <FileCode2 className="text-amber-400!" />;
-  }
-  return <FileText className="text-emerald-400!" />;
-}
-
 export default function Portfolio() {
   const [activeOverlay, setActiveOverlay] = useState<
     "palette" | "mobile-menu" | null
   >(null);
+  const [paletteMounted, setPaletteMounted] = useState(false);
   const [activeFile, setActiveFile] = useState<WorkspaceFileId>(
     `project:${allProjects[0]?.id ?? "portfolio-website"}`,
   );
@@ -102,11 +90,19 @@ export default function Portfolio() {
   const [externalCommand, setExternalCommand] =
     useState<TerminalCommandRequest | null>(null);
   const [canRenderRuntime, setCanRenderRuntime] = useState(false);
+  const [runtimeMounted, setRuntimeMounted] = useState(false);
+  const [runtimeReady, setRuntimeReady] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const paletteOpen = activeOverlay === "palette";
   const location = useLocation();
+  const { isLight } = useTheme();
+
+  const openPalette = useCallback(() => {
+    setPaletteMounted(true);
+    setActiveOverlay("palette");
+  }, []);
 
   const openFileInIDE = useCallback((fileId: WorkspaceFileId) => {
     setActiveFile(fileId);
@@ -130,7 +126,7 @@ export default function Portfolio() {
   const runTerminalCommand = useCallback((command: string) => {
     setTerminalOpen(true);
     setExternalCommand({ id: Date.now(), command });
-    scrollTo("projects");
+    scrollToSection("projects");
   }, []);
 
   const handleToggleTerminal = useCallback(() => {
@@ -139,11 +135,7 @@ export default function Portfolio() {
 
   const handleNavbarToggleTerminal = useCallback(() => {
     setTerminalOpen((prev) => !prev);
-    scrollTo("projects");
-  }, []);
-
-  const handleSearchClick = useCallback(() => {
-    setActiveOverlay("palette");
+    scrollToSection("projects");
   }, []);
 
   const handleScrollTop = useCallback(() => {
@@ -155,18 +147,23 @@ export default function Portfolio() {
   }, []);
 
   const handleInspectNextSection = useCallback(() => {
-    scrollTo("projects");
+    setRuntimeMounted(true);
+    scrollToSection("projects");
   }, []);
 
   const handleClickPanel = useCallback((panel: string) => {
     if (panel === "terminal") {
       setTerminalOpen(true);
     }
-    scrollTo("projects");
+    scrollToSection("projects");
   }, []);
 
   const handleContextLost = useCallback(() => {
     setContextLost(true);
+  }, []);
+
+  const handleRuntimeReady = useCallback(() => {
+    setRuntimeReady(true);
   }, []);
 
   useEffect(() => {
@@ -175,6 +172,8 @@ export default function Portfolio() {
 
     const targetId = hash.replace("#", "");
     if (!targetId) return;
+
+    revealPortfolioSection(targetId);
 
     const element = document.getElementById(targetId);
     if (element) {
@@ -204,30 +203,12 @@ export default function Portfolio() {
   }, [location.hash]);
 
   useEffect(() => {
-    const preload = () => {
-      void import("@/components/About");
-      void import("@/components/Skills");
-      void import("@/components/Contact");
-    };
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(preload, { timeout: 1200 });
-      return () => win.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(preload, 250);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 767px)");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection =
       "connection" in navigator
         ? (navigator as Navigator & { connection?: NetworkInformation })
-            .connection
+          .connection
         : undefined;
 
     const updatePreference = () => {
@@ -260,10 +241,42 @@ export default function Portfolio() {
     };
   }, []);
 
+  // Defer heavy Three.js / 3D RuntimeCanvas mount until after Hero first paint
+  // so FCP/LCP and initial interaction stay immediate while skeleton is shown.
+  useEffect(() => {
+    if (!canRenderRuntime || contextLost) return;
+    if (runtimeMounted) return;
+
+    if (location.hash === "#projects") {
+      const id = window.setTimeout(() => setRuntimeMounted(true), 0);
+      return () => window.clearTimeout(id);
+    }
+
+    let raf1 = 0;
+    let raf2 = 0;
+    let timerId = 0;
+    // Wait two animation frames so initial Hero text & skeletons commit and
+    // paint before downloading/initializing the 3D scene chunks.
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        timerId = window.setTimeout(() => {
+          setRuntimeMounted(true);
+        }, 80);
+      });
+    });
+
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (timerId) window.clearTimeout(timerId);
+    };
+  }, [canRenderRuntime, contextLost, location.hash, runtimeMounted]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setPaletteMounted(true);
         setActiveOverlay((prev) => (prev === "palette" ? null : "palette"));
       } else if (e.ctrlKey && e.key === "`") {
         e.preventDefault();
@@ -285,7 +298,7 @@ export default function Portfolio() {
       onOpenFile: openFileInIDE,
       onCloseTab: closeTabInIDE,
       onToggleTerminal: handleToggleTerminal,
-      onSearchClick: handleSearchClick,
+      onSearchClick: openPalette,
       onScrollTop: handleScrollTop,
     }),
     [
@@ -293,293 +306,62 @@ export default function Portfolio() {
       closeTabInIDE,
       externalCommand,
       handleScrollTop,
-      handleSearchClick,
       handleToggleTerminal,
       openFileInIDE,
+      openPalette,
       openTabs,
       terminalOpen,
     ],
   );
 
-  const close = () => setActiveOverlay(null);
-  const run = (fn: () => void) => {
-    close();
-    fn();
-  };
-
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div
-          className={`relative min-h-screen ${
-            show3DHero ? "runtime-3d-on" : "runtime-3d-off"
-          }`}
+          className={`relative min-h-screen ${show3DHero ? "runtime-3d-on" : "runtime-3d-off"
+            }`}
         >
-          {show3DHero && (
+          {show3DHero && runtimeMounted && (
             <Suspense fallback={null}>
               <RuntimeCanvas
                 reducedMotion={reducedMotion}
                 ideProps={ideProps}
                 onClickPanel={handleClickPanel}
                 onContextLost={handleContextLost}
+                onReady={handleRuntimeReady}
               />
             </Suspense>
           )}
 
+          {paletteMounted && (
+            <Suspense fallback={null}>
+              <CommandPaletteModal
+                open={paletteOpen}
+                onOpenChange={(open) =>
+                  setActiveOverlay(open ? "palette" : null)
+                }
+                onNavigateSection={scrollToSection}
+                onOpenFileInIDE={openFileInIDE}
+                onToggleTerminal={handleToggleTerminal}
+                onRunTerminalCommand={runTerminalCommand}
+              />
+            </Suspense>
+          )}
+
+          <Navbar
+            mobileOpen={activeOverlay === "mobile-menu"}
+            onMobileOpenChange={handleMobileOpenChange}
+            onSearchClick={openPalette}
+            onToggleTerminal={handleNavbarToggleTerminal}
+          />
+
           <main
-            className={`relative z-10 min-h-screen overflow-x-hidden ${
-              show3DHero ? "pointer-events-none" : ""
-            }`}
+            className={`relative min-h-screen overflow-x-hidden ${show3DHero ? "pointer-events-none" : ""
+              }`}
           >
-            <CommandDialog
-              open={paletteOpen}
-              onOpenChange={(open) =>
-                setActiveOverlay(open ? "palette" : null)
-              }
-              title="Command Palette"
-              description="Navigate sections, open files in the IDE showcase, run terminal commands, or open links."
-            >
-              <CommandInput placeholder="Search sections, IDE files, or terminal commands..." />
-              <CommandList>
-                <CommandEmpty>No matching commands or files.</CommandEmpty>
-
-                <CommandGroup heading="Navigate Sections">
-                  <CommandItem onSelect={() => run(() => scrollTo("about"))}>
-                    <User />
-                    <span>About</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Developer profile &amp; commit graph
-                    </span>
-                    <CommandShortcut>#about</CommandShortcut>
-                  </CommandItem>
-                  <CommandItem onSelect={() => run(() => scrollTo("skills"))}>
-                    <Cpu />
-                    <span>Skills</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Stack &amp; tooling
-                    </span>
-                    <CommandShortcut>#skills</CommandShortcut>
-                  </CommandItem>
-                  <CommandItem onSelect={() => run(() => scrollTo("projects"))}>
-                    <FolderGit2 />
-                    <span>IDE Showcase</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Workspace explorer &amp; terminal
-                    </span>
-                    <CommandShortcut>#projects</CommandShortcut>
-                  </CommandItem>
-                  <CommandItem onSelect={() => run(() => scrollTo("contact"))}>
-                    <Mail />
-                    <span>Contact</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Socials &amp; email
-                    </span>
-                    <CommandShortcut>#contact</CommandShortcut>
-                  </CommandItem>
-                </CommandGroup>
-
-                <CommandSeparator />
-
-                <CommandGroup heading="Open in IDE Showcase">
-                  <CommandItem
-                    onSelect={() =>
-                      run(() => {
-                        openFileInIDE("about");
-                        scrollTo("projects");
-                      })
-                    }
-                  >
-                    <FileJson className="text-amber-400!" />
-                    <span className="font-mono text-xs text-amber-300">
-                      about.json
-                    </span>
-                    <span className="truncate text-slate-400">
-                      Open profile in IDE
-                    </span>
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() =>
-                      run(() => {
-                        openFileInIDE("skills");
-                        scrollTo("projects");
-                      })
-                    }
-                  >
-                    <Cpu className="text-purple-400!" />
-                    <span className="font-mono text-xs text-purple-300">
-                      skills.ts
-                    </span>
-                    <span className="truncate text-slate-400">
-                      Open stack in IDE
-                    </span>
-                  </CommandItem>
-                  {allProjects.map((project) => (
-                    <CommandItem
-                      key={project.id}
-                      onSelect={() =>
-                        run(() => {
-                          openFileInIDE(`project:${project.id}`);
-                          scrollTo("projects");
-                        })
-                      }
-                    >
-                      {getProjectFileIcon(project.filename)}
-                      <span className="font-mono text-xs text-sky-400">
-                        {project.filename}
-                      </span>
-                      <span className="truncate text-slate-300">
-                        {project.title}
-                      </span>
-                      <CommandShortcut>
-                        {project.status === "live"
-                          ? "live"
-                          : project.status === "working"
-                            ? "active"
-                            : "soon"}
-                      </CommandShortcut>
-                    </CommandItem>
-                  ))}
-                  <CommandItem
-                    onSelect={() =>
-                      run(() => {
-                        openFileInIDE("contact");
-                        scrollTo("projects");
-                      })
-                    }
-                  >
-                    <Mail className="text-emerald-400!" />
-                    <span className="font-mono text-xs text-emerald-300">
-                      contact.tsx
-                    </span>
-                    <span className="truncate text-slate-400">
-                      Open contact in IDE
-                    </span>
-                  </CommandItem>
-                </CommandGroup>
-
-                <CommandSeparator />
-
-                <CommandGroup heading="Terminal Commands">
-                  <CommandItem
-                    onSelect={() =>
-                      run(() => {
-                        setTerminalOpen((prev) => !prev);
-                        scrollTo("projects");
-                      })
-                    }
-                  >
-                    <TerminalIcon />
-                    <span>Toggle IDE Terminal</span>
-                    <CommandShortcut>^`</CommandShortcut>
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() => run(() => runTerminalCommand("whoami"))}
-                  >
-                    <TerminalIcon className="text-emerald-400!" />
-                    <span className="font-mono text-xs">$ whoami</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Print developer summary
-                    </span>
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() => run(() => runTerminalCommand("skills"))}
-                  >
-                    <TerminalIcon className="text-purple-400!" />
-                    <span className="font-mono text-xs">$ skills</span>
-                    <span className="truncate text-xs text-slate-500">
-                      List tech stack in terminal
-                    </span>
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() => run(() => runTerminalCommand("git log"))}
-                  >
-                    <TerminalIcon className="text-sky-400!" />
-                    <span className="font-mono text-xs">$ git log</span>
-                    <span className="truncate text-xs text-slate-500">
-                      Show recent repo commits
-                    </span>
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() => run(() => runTerminalCommand("help"))}
-                  >
-                    <TerminalIcon className="text-slate-400!" />
-                    <span className="font-mono text-xs">$ help</span>
-                    <span className="truncate text-xs text-slate-500">
-                      List all shell commands
-                    </span>
-                  </CommandItem>
-                </CommandGroup>
-
-                <CommandSeparator />
-
-                <CommandGroup heading="Links">
-                  <CommandItem
-                    onSelect={() =>
-                      run(() =>
-                        window.open(
-                          portfolioData.personal.githubProfileUrl,
-                          "_blank",
-                        ),
-                      )
-                    }
-                  >
-                    <FaGithub />
-                    <span>Open GitHub</span>
-                    <ArrowUpRight className="ml-auto size-3.5 text-slate-500" />
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() =>
-                      run(() =>
-                        window.open(
-                          portfolioData.personal.linkedinUrl,
-                          "_blank",
-                        ),
-                      )
-                    }
-                  >
-                    <FaLinkedin />
-                    <span>Open LinkedIn</span>
-                    <ArrowUpRight className="ml-auto size-3.5 text-slate-500" />
-                  </CommandItem>
-                  <CommandItem
-                    onSelect={() =>
-                      run(() =>
-                        navigator.clipboard.writeText(
-                          portfolioData.personal.email,
-                        ),
-                      )
-                    }
-                  >
-                    <Copy />
-                    <span>Copy email</span>
-                    <span className="truncate font-mono text-xs text-slate-500">
-                      {portfolioData.personal.email}
-                    </span>
-                    <CommandShortcut>copy</CommandShortcut>
-                  </CommandItem>
-                </CommandGroup>
-              </CommandList>
-              <CommandFooter>
-                <div className="flex items-center gap-3">
-                  <span>↑↓ navigate</span>
-                  <span>↵ select</span>
-                  <span>esc close</span>
-                </div>
-                <span className="text-sky-400/80">
-                  ~/{portfolioData.personal.githubUsername}
-                </span>
-              </CommandFooter>
-            </CommandDialog>
-
-            <Navbar
-              mobileOpen={activeOverlay === "mobile-menu"}
-              onMobileOpenChange={handleMobileOpenChange}
-              onSearchClick={handleSearchClick}
-              onToggleTerminal={handleNavbarToggleTerminal}
-            />
-
             <Hero
-              canRenderScene={canRenderRuntime && !contextLost}
+              canRenderScene={show3DHero}
+              runtimeReady={runtimeReady}
               onInspectNextSection={handleInspectNextSection}
             />
 
@@ -602,8 +384,36 @@ export default function Portfolio() {
                   <div
                     id="projects-ide-slot"
                     className="w-full"
-                    style={{ height: "min(640px, max(480px, calc(100vh - 260px)))" }}
-                  />
+                    style={{
+                      height: "min(640px, max(480px, calc(100vh - 260px)))",
+                    }}
+                  >
+                    {!runtimeReady && (
+                      <div className="surface-card flex h-full w-full flex-col justify-between rounded-xl border border-white/10 p-5 opacity-60">
+                        <div className="flex items-center justify-between border-b border-white/8 pb-4">
+                          <span className="skeleton-block h-5 w-48 rounded" />
+                          <span className="skeleton-block h-6 w-32 rounded" />
+                        </div>
+                        <div className="my-4 grid flex-1 gap-4 md:grid-cols-[220px_1fr]">
+                          <div className="space-y-2.5 border-r border-white/8 pr-4">
+                            <span className="skeleton-block block h-4 w-28 rounded" />
+                            <span className="skeleton-block block h-5 w-full rounded" />
+                            <span className="skeleton-block block h-5 w-5/6 rounded" />
+                            <span className="skeleton-block block h-5 w-4/5 rounded" />
+                          </div>
+                          <div className="space-y-4">
+                            <span className="skeleton-block block h-7 w-64 rounded" />
+                            <span className="skeleton-block block h-4 w-full rounded" />
+                            <span className="skeleton-block block h-44 w-full rounded-lg" />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-white/8 pt-3">
+                          <span className="skeleton-block h-3.5 w-32 rounded" />
+                          <span className="skeleton-block h-3.5 w-24 rounded" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="pointer-events-auto relative z-20 mt-8">
                     <a
@@ -621,7 +431,7 @@ export default function Portfolio() {
               </section>
             ) : (
               <div className="pointer-events-auto">
-                <Suspense fallback={null}>
+                <Suspense fallback={<PortfolioIDESkeleton />}>
                   <PortfolioIDE {...ideProps} />
                 </Suspense>
               </div>
@@ -629,16 +439,20 @@ export default function Portfolio() {
 
             <div className="pointer-events-auto relative z-20">
               <SectionDivider />
-              <Suspense fallback={null}>
-                <About />
-              </Suspense>
-              <Suspense fallback={null}>
-                <Skills />
-              </Suspense>
+              <LazySection id="about" fallback={<AboutSkeleton />}>
+                <About asSection={false} />
+              </LazySection>
+              <LazySection
+                id="skills"
+                className="section-shell relative"
+                fallback={<SkillsSkeleton />}
+              >
+                <Skills asSection={false} />
+              </LazySection>
               <SectionDivider />
-              <Suspense fallback={null}>
-                <Contact />
-              </Suspense>
+              <LazySection id="contact" fallback={<ContactSkeleton />}>
+                <Contact asSection={false} />
+              </LazySection>
             </div>
           </main>
         </div>
@@ -652,7 +466,7 @@ export default function Portfolio() {
           <ArrowUp />
           Back to Top
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => setActiveOverlay("palette")}>
+        <ContextMenuItem onSelect={openPalette}>
           <Search />
           Command Palette
           <ContextMenuShortcut>⌘K</ContextMenuShortcut>
@@ -660,12 +474,16 @@ export default function Portfolio() {
         <ContextMenuItem
           onSelect={() => {
             setTerminalOpen((prev) => !prev);
-            scrollTo("projects");
+            scrollToSection("projects");
           }}
         >
           <TerminalIcon />
           {terminalOpen ? "Hide IDE Terminal" : "Open IDE Terminal"}
           <ContextMenuShortcut>^`</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={toggleTheme}>
+          {isLight ? <Moon /> : <Sun />}
+          {isLight ? "Switch to Dark Theme" : "Switch to Light Theme"}
         </ContextMenuItem>
         <ContextMenuItem
           onSelect={() =>
@@ -677,22 +495,22 @@ export default function Portfolio() {
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuLabel>Sections</ContextMenuLabel>
-        <ContextMenuItem onSelect={() => scrollTo("about")}>
+        <ContextMenuItem onSelect={() => scrollToSection("about")}>
           <User />
           About
           <ContextMenuShortcut>#about</ContextMenuShortcut>
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollTo("skills")}>
+        <ContextMenuItem onSelect={() => scrollToSection("skills")}>
           <Cpu />
           Skills
           <ContextMenuShortcut>#skills</ContextMenuShortcut>
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollTo("projects")}>
+        <ContextMenuItem onSelect={() => scrollToSection("projects")}>
           <FolderGit2 />
           IDE Showcase
           <ContextMenuShortcut>#projects</ContextMenuShortcut>
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollTo("contact")}>
+        <ContextMenuItem onSelect={() => scrollToSection("contact")}>
           <Mail />
           Contact
           <ContextMenuShortcut>#contact</ContextMenuShortcut>

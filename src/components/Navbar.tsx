@@ -1,5 +1,4 @@
-import { AnimatePresence, m } from "framer-motion";
-import { ArrowDownRight, Copy, Menu, Search, Terminal, X } from "lucide-react";
+import { ArrowDownRight, Copy, Menu, Moon, Search, Sun, Terminal, X } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { memo, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
@@ -12,6 +11,8 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { revealPortfolioSection } from "@/lib/section-reveal";
+import { toggleTheme, useTheme } from "@/lib/theme";
 import { portfolioData } from "@/data/portfolioData";
 
 const navLinks = [
@@ -34,16 +35,24 @@ const Navbar = memo(function Navbar({
   onSearchClick,
   onToggleTerminal,
 }: NavbarProps) {
+  const { isLight } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
 
-  const handleMobileNavClick = (
+  const handleNavClick = (
     event: MouseEvent<HTMLAnchorElement>,
     href: string,
+    closeMobile = false,
   ) => {
     const targetId = href.replace("#", "");
-    const element = document.getElementById(targetId);
+    revealPortfolioSection(targetId);
 
+    if (!closeMobile) {
+      onMobileOpenChange(false);
+      return;
+    }
+
+    const element = document.getElementById(targetId);
     if (!element) {
       onMobileOpenChange(false);
       return;
@@ -137,7 +146,7 @@ const Navbar = memo(function Navbar({
 
   return (
     <nav
-      className={`fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${scrolled
+      className={`pointer-events-auto fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${scrolled
         ? "border-b border-white/10 bg-dark-950/95 shadow-lg shadow-black/25"
         : "bg-transparent"
         }`}
@@ -161,24 +170,14 @@ const Navbar = memo(function Navbar({
                 <ContextMenuTrigger asChild>
                   <a
                     href={link.href}
-                    onClick={() => {
-                      onMobileOpenChange(false);
-                    }}
-                    className={`relative rounded-md px-3 py-2 text-sm font-medium transition ${isActive
+                    onClick={(event) => handleNavClick(event, link.href)}
+                    className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${isActive
                       ? "text-white"
                       : "text-slate-400 hover:bg-white/5 hover:text-white"
                       }`}
                   >
                     {isActive && (
-                      <m.span
-                        layoutId="nav-active-pill"
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 32,
-                        }}
-                        className="absolute inset-0 -z-10 rounded-md border border-white/10 bg-white/6"
-                      />
+                      <span className="absolute inset-0 -z-10 rounded-md border border-white/10 bg-white/6 transition-opacity duration-150" />
                     )}
                     {link.label}
                   </a>
@@ -187,8 +186,10 @@ const Navbar = memo(function Navbar({
                   <ContextMenuLabel>{link.href}</ContextMenuLabel>
                   <ContextMenuItem
                     onSelect={() => {
+                      const targetId = link.href.replace("#", "");
+                      revealPortfolioSection(targetId);
                       document
-                        .getElementById(link.href.replace("#", ""))
+                        .getElementById(targetId)
                         ?.scrollIntoView({ behavior: "smooth" });
                     }}
                   >
@@ -243,6 +244,7 @@ const Navbar = memo(function Navbar({
             </a>
           </div>
           <button
+            type="button"
             onClick={onSearchClick}
             className="ml-1.5 flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-2 text-sm font-semibold text-slate-300 transition hover:border-sky-400/30 hover:bg-white/8 hover:text-white"
             title="Open Command Palette (⌘K)"
@@ -255,82 +257,104 @@ const Navbar = memo(function Navbar({
               <span>⌘</span>K
             </kbd>
           </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+            aria-pressed={isLight}
+            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
+            className="ml-1.5 flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/4 text-slate-300 transition hover:border-sky-400/35 hover:bg-white/8 hover:text-white"
+          >
+            {isLight ? (
+              <Moon size={15} className="text-sky-600" />
+            ) : (
+              <Sun size={15} className="text-amber-300" />
+            )}
+          </button>
         </div>
 
-        <button
-          onClick={() => onMobileOpenChange(!mobileOpen)}
-          className="rounded-md border border-white/10 bg-white/4 p-2 text-white lg:hidden"
-          aria-label="Toggle menu"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-menu"
-        >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+            aria-pressed={isLight}
+            className="rounded-md border border-white/10 bg-white/4 p-2 text-white"
+          >
+            {isLight ? (
+              <Moon size={19} className="text-sky-600" />
+            ) : (
+              <Sun size={19} className="text-amber-300" />
+            )}
+          </button>
+          <button
+            onClick={() => onMobileOpenChange(!mobileOpen)}
+            className="rounded-md border border-white/10 bg-white/4 p-2 text-white"
+            aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+          >
+            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <m.button
-              aria-label="Close mobile menu"
-              className="fixed inset-0 z-40 bg-black/25 lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => onMobileOpenChange(false)}
-            />
-            <m.div
-              initial={{ y: -20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="relative z-50 border-b border-white/10 bg-dark-950/98 lg:hidden"
-              id="mobile-menu"
-            >
-              <div className="flex flex-col gap-1 px-6 pb-6">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    onClick={(event) => handleMobileNavClick(event, link.href)}
-                    className="rounded-md px-3 py-3 text-left text-slate-300 transition hover:bg-white/5 hover:text-white"
-                  >
-                    {link.label}
-                  </a>
-                ))}
+      {mobileOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close mobile menu"
+            className="fixed inset-0 z-40 bg-black/25 lg:hidden"
+            onClick={() => onMobileOpenChange(false)}
+          />
+          <div
+            className="hero-reveal relative z-50 border-b border-white/10 bg-dark-950/98 lg:hidden"
+            id="mobile-menu"
+          >
+            <div className="flex flex-col gap-1 px-6 pb-6">
+              {navLinks.map((link) => (
                 <a
-                  href={portfolioData.personal.githubProfileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
+                  key={link.label}
+                  href={link.href}
+                  onClick={(event) => handleNavClick(event, link.href, true)}
+                  className="rounded-md px-3 py-3 text-left text-slate-300 transition hover:bg-white/5 hover:text-white"
                 >
-                  <FaGithub size={18} />
-                  GitHub
+                  {link.label}
                 </a>
-                <a
-                  href={portfolioData.personal.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
-                >
-                  <FaLinkedin size={18} />
-                  LinkedIn
-                </a>
-                <button
-                  onClick={() => {
-                    onMobileOpenChange(false);
-                    onSearchClick();
-                  }}
-                  className="mt-2 flex items-center justify-center gap-2 rounded-md border border-sky-400/20 bg-sky-400/10 px-3 py-3 text-center font-semibold text-sky-300"
-                >
-                  <Search size={14} />
-                  Open Command Palette
-                </button>
-              </div>
-            </m.div>
-          </>
-        )}
-      </AnimatePresence>
+              ))}
+              <a
+                href={portfolioData.personal.githubProfileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
+              >
+                <FaGithub size={18} />
+                GitHub
+              </a>
+              <a
+                href={portfolioData.personal.linkedinUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
+              >
+                <FaLinkedin size={18} />
+                LinkedIn
+              </a>
+              <button
+                onClick={() => {
+                  onMobileOpenChange(false);
+                  onSearchClick();
+                }}
+                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-sky-400/20 bg-sky-400/10 px-3 py-3 text-center font-semibold text-sky-300"
+              >
+                <Search size={14} />
+                Open Command Palette
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </nav>
   );
 });
