@@ -119,7 +119,7 @@ export default function Portfolio() {
         if (prev.length <= 1) return prev;
         const next = prev.filter((id) => id !== fileId);
         if (activeFile === fileId) {
-          setActiveFile(next[next.length - 1]);
+          queueMicrotask(() => setActiveFile(next[next.length - 1]));
         }
         return next;
       });
@@ -131,6 +131,42 @@ export default function Portfolio() {
     setTerminalOpen(true);
     setExternalCommand({ id: Date.now(), command });
     scrollTo("projects");
+  }, []);
+
+  const handleToggleTerminal = useCallback(() => {
+    setTerminalOpen((prev) => !prev);
+  }, []);
+
+  const handleNavbarToggleTerminal = useCallback(() => {
+    setTerminalOpen((prev) => !prev);
+    scrollTo("projects");
+  }, []);
+
+  const handleSearchClick = useCallback(() => {
+    setActiveOverlay("palette");
+  }, []);
+
+  const handleScrollTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const handleMobileOpenChange = useCallback((open: boolean) => {
+    setActiveOverlay(open ? "mobile-menu" : null);
+  }, []);
+
+  const handleInspectNextSection = useCallback(() => {
+    scrollTo("projects");
+  }, []);
+
+  const handleClickPanel = useCallback((panel: string) => {
+    if (panel === "terminal") {
+      setTerminalOpen(true);
+    }
+    scrollTo("projects");
+  }, []);
+
+  const handleContextLost = useCallback(() => {
+    setContextLost(true);
   }, []);
 
   useEffect(() => {
@@ -168,7 +204,21 @@ export default function Portfolio() {
   }, [location.hash]);
 
   useEffect(() => {
-    import("@/components/About");
+    const preload = () => {
+      void import("@/components/About");
+      void import("@/components/Skills");
+      void import("@/components/Contact");
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(preload, { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(preload, 250);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -184,10 +234,16 @@ export default function Portfolio() {
       const effectiveType = connection?.effectiveType ?? "";
       const isLowData =
         connection?.saveData === true || /2g/.test(effectiveType);
+      let isFramed: boolean;
+      try {
+        isFramed = window.self !== window.top;
+      } catch {
+        isFramed = true;
+      }
 
       setReducedMotion(motionQuery.matches);
       setCanRenderRuntime(
-        !mobileQuery.matches && !motionQuery.matches && !isLowData,
+        !mobileQuery.matches && !motionQuery.matches && !isLowData && !isFramed,
       );
     };
 
@@ -228,11 +284,21 @@ export default function Portfolio() {
       externalCommand,
       onOpenFile: openFileInIDE,
       onCloseTab: closeTabInIDE,
-      onToggleTerminal: () => setTerminalOpen((prev) => !prev),
-      onSearchClick: () => setActiveOverlay("palette"),
-      onScrollTop: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+      onToggleTerminal: handleToggleTerminal,
+      onSearchClick: handleSearchClick,
+      onScrollTop: handleScrollTop,
     }),
-    [activeFile, closeTabInIDE, externalCommand, openFileInIDE, openTabs, terminalOpen],
+    [
+      activeFile,
+      closeTabInIDE,
+      externalCommand,
+      handleScrollTop,
+      handleSearchClick,
+      handleToggleTerminal,
+      openFileInIDE,
+      openTabs,
+      terminalOpen,
+    ],
   );
 
   const close = () => setActiveOverlay(null);
@@ -254,13 +320,8 @@ export default function Portfolio() {
               <RuntimeCanvas
                 reducedMotion={reducedMotion}
                 ideProps={ideProps}
-                onClickPanel={(panel) => {
-                  if (panel === "terminal") {
-                    setTerminalOpen(true);
-                  }
-                  scrollTo("projects");
-                }}
-                onContextLost={() => setContextLost(true)}
+                onClickPanel={handleClickPanel}
+                onContextLost={handleContextLost}
               />
             </Suspense>
           )}
@@ -512,19 +573,14 @@ export default function Portfolio() {
 
             <Navbar
               mobileOpen={activeOverlay === "mobile-menu"}
-              onMobileOpenChange={(open) =>
-                setActiveOverlay(open ? "mobile-menu" : null)
-              }
-              onSearchClick={() => setActiveOverlay("palette")}
-              onToggleTerminal={() => {
-                setTerminalOpen((prev) => !prev);
-                scrollTo("projects");
-              }}
+              onMobileOpenChange={handleMobileOpenChange}
+              onSearchClick={handleSearchClick}
+              onToggleTerminal={handleNavbarToggleTerminal}
             />
 
             <Hero
               canRenderScene={canRenderRuntime && !contextLost}
-              onInspectNextSection={() => scrollTo("projects")}
+              onInspectNextSection={handleInspectNextSection}
             />
 
             {show3DHero ? (

@@ -5,10 +5,15 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import "@/index.css";
 import App from "@/App.tsx";
 
+const enableVercelTelemetry =
+  import.meta.env.PROD &&
+  typeof window !== "undefined" &&
+  !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
-    <Analytics />
-    <SpeedInsights />
+    {enableVercelTelemetry && <Analytics />}
+    {enableVercelTelemetry && <SpeedInsights />}
   </StrictMode>,
 );
