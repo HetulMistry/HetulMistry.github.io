@@ -329,9 +329,9 @@ export const ProjectDetails = memo(function ProjectDetails({
   );
   const hasArchitecture = Boolean(
     project.architecture &&
-      Object.values(project.architecture).some(
-        (entries) => Array.isArray(entries) && entries.length > 0,
-      ),
+    Object.values(project.architecture).some(
+      (entries) => Array.isArray(entries) && entries.length > 0,
+    ),
   );
   const repoLabel = project.repo
     ? project.repo.replace("https://github.com/", "")
@@ -345,121 +345,119 @@ export const ProjectDetails = memo(function ProjectDetails({
       transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
       className="flex h-full flex-col overflow-hidden"
     >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 bg-white/2 px-5 py-2.5">
-          <div className="flex items-center gap-2">
-            <ProjectFileIcon filename={project.filename} />
-            <span className="font-mono text-xs text-slate-200">
-              {project.filename}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 bg-white/2 px-5 py-2.5">
+        <div className="flex items-center gap-2">
+          <ProjectFileIcon filename={project.filename} />
+          <span className="font-mono text-xs text-slate-200">
+            {project.filename}
+          </span>
+          {project.featured && (
+            <span className="rounded border border-sky-400/25 bg-sky-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-300">
+              featured
             </span>
-            {project.featured && (
-              <span className="rounded border border-sky-400/25 bg-sky-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-300">
-                featured
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 rounded-md border border-white/8 bg-dark-950/60 p-0.5 font-mono text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab("preview")}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${
-                activeTab === "preview"
-                  ? "bg-white/10 text-white"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <Monitor size={12} />
-              <span>Preview</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("architecture")}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${
-                activeTab === "architecture"
-                  ? "bg-white/10 text-white"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <Layers size={12} />
-              <span>Architecture</span>
-            </button>
-          </div>
+          )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="font-display text-xl font-semibold leading-tight text-white">
-                {project.title}
-              </h3>
-              <p className="mt-1 font-mono text-xs text-slate-500">
-                {project.tagline}
-              </p>
-            </div>
-            <StatusBadge status={project.status} />
-          </div>
+        <div className="flex items-center gap-1 rounded-md border border-white/8 bg-dark-950/60 p-0.5 font-mono text-xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab("preview")}
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${activeTab === "preview"
+              ? "bg-white/10 text-white"
+              : "text-slate-400 hover:text-slate-200"
+              }`}
+          >
+            <Monitor size={12} />
+            <span>Preview</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("architecture")}
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${activeTab === "architecture"
+              ? "bg-white/10 text-white"
+              : "text-slate-400 hover:text-slate-200"
+              }`}
+          >
+            <Layers size={12} />
+            <span>Architecture</span>
+          </button>
+        </div>
+      </div>
 
-          <p className="mt-3 text-sm leading-6 text-slate-300">
-            {project.description}
-          </p>
-
-          <div className="my-5">
-            {activeTab === "preview" ? (
-              <EmbeddedPreview project={project} deferPreview={deferPreview} />
-            ) : (
-              <div className="rounded-lg border border-white/10 bg-dark-950/50 p-5">
-                <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
-                  // System Architecture Layers
-                </p>
-                {hasArchitecture ? (
-                  <ProjectArchitectureExplorer projectId={project.id} />
-                ) : (
-                  <p className="font-mono text-xs text-slate-500">
-                    No architecture layers configured for this project yet.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {project.stack.map((tech) => (
-              <span key={tech} className="skill-chip">
-                {tech}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">
-            <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
-              $ git log --oneline -n 3
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-xl font-semibold leading-tight text-white">
+              {project.title}
+            </h3>
+            <p className="mt-1 font-mono text-xs text-slate-500">
+              {project.tagline}
             </p>
-            <CommitLog commits={commits} isLoading={isLoading} />
           </div>
-
-          <div className="mt-5 flex flex-wrap gap-3">
-            {project.status === "live" && project.demo && (
-              <a
-                href={project.demo}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-200"
-              >
-                Live Demo <ExternalLink size={14} />
-              </a>
-            )}
-            {project.repo && (
-              <a
-                href={project.repo}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
-              >
-                <GitBranch size={14} /> {repoLabel}
-              </a>
-            )}
-          </div>
+          <StatusBadge status={project.status} />
         </div>
+
+        <p className="mt-3 text-sm leading-6 text-slate-300">
+          {project.description}
+        </p>
+
+        <div className="my-5">
+          {activeTab === "preview" ? (
+            <EmbeddedPreview project={project} deferPreview={deferPreview} />
+          ) : (
+            <div className="rounded-lg border border-white/10 bg-dark-950/50 p-5">
+              <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
+                  // System Architecture Layers
+              </p>
+              {hasArchitecture ? (
+                <ProjectArchitectureExplorer projectId={project.id} />
+              ) : (
+                <p className="font-mono text-xs text-slate-500">
+                  No architecture layers configured for this project yet.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {project.stack.map((tech) => (
+            <span key={tech} className="skill-chip">
+              {tech}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">
+          <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
+            $ git log --oneline -n 3
+          </p>
+          <CommitLog commits={commits} isLoading={isLoading} />
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          {project.status === "live" && project.demo && (
+            <a
+              href={project.demo}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-200"
+            >
+              Live Demo <ExternalLink size={14} />
+            </a>
+          )}
+          {project.repo && (
+            <a
+              href={project.repo}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
+            >
+              <GitBranch size={14} /> {repoLabel}
+            </a>
+          )}
+        </div>
+      </div>
     </m.div>
   );
 });
@@ -521,8 +519,8 @@ function DesktopExplorer({
                           handleSelect={handleSelect}
                           className={
                             selectedId === p.id
-                              ? "w-full border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
-                              : "w-full border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                              ? "w-full rounded-none border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
+                              : "w-full rounded-none border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
                           }
                         >
                           <span className="truncate font-mono text-xs">

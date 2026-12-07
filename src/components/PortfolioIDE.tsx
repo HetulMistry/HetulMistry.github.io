@@ -298,8 +298,8 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
               handleSelect={handleTreeSelect}
               className={
                 activeFile === "about"
-                  ? "w-full border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
-                  : "w-full border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                  ? "w-full rounded-none border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
+                  : "w-full rounded-none border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
               }
             >
               <span className="truncate font-mono text-xs">about.json</span>
@@ -311,8 +311,8 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
               handleSelect={handleTreeSelect}
               className={
                 activeFile === "skills"
-                  ? "w-full border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
-                  : "w-full border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                  ? "w-full rounded-none border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
+                  : "w-full rounded-none border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
               }
             >
               <span className="truncate font-mono text-xs">skills.ts</span>
@@ -333,8 +333,8 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
                             handleSelect={handleTreeSelect}
                             className={
                               selected
-                                ? "w-full border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
-                                : "w-full border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                                ? "w-full rounded-none border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
+                                : "w-full rounded-none border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
                             }
                           >
                             <span className="truncate font-mono text-xs">
@@ -398,8 +398,8 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
               handleSelect={handleTreeSelect}
               className={
                 activeFile === "contact"
-                  ? "w-full border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
-                  : "w-full border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                  ? "w-full rounded-none border-l-2 border-sky-400 bg-sky-400/12 px-2 py-1 text-white"
+                  : "w-full rounded-none border-l-2 border-transparent px-2 py-1 text-slate-400 hover:bg-white/4 hover:text-slate-200"
               }
             >
               <span className="truncate font-mono text-xs">contact.tsx</span>

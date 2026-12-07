@@ -92,7 +92,7 @@ function ContextMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/context-menu-item relative flex cursor-pointer items-center gap-2 rounded-md border-l-2 border-transparent px-2.5 py-1.5 text-[13px] text-slate-300 outline-hidden select-none transition-colors duration-100 focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:border-destructive data-[variant=destructive]:focus:bg-destructive/15 data-[variant=destructive]:focus:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:text-slate-400 focus:[&_svg]:text-sky-300 data-[variant=destructive]:[&_svg]:text-destructive",
+        "group/context-menu-item relative flex cursor-pointer items-center gap-2 rounded-l-none rounded-r-md border-l-2 border-transparent px-2.5 py-1.5 text-[13px] text-slate-300 outline-hidden select-none transition-colors duration-100 focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:border-destructive data-[variant=destructive]:focus:bg-destructive/15 data-[variant=destructive]:focus:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:text-slate-400 focus:[&_svg]:text-sky-300 data-[variant=destructive]:[&_svg]:text-destructive",
         className,
       )}
       {...props}
@@ -113,7 +113,7 @@ function ContextMenuSubTrigger({
       data-slot="context-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-md border-l-2 border-transparent px-2.5 py-1.5 text-[13px] text-slate-300 outline-hidden select-none transition-colors duration-100 focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-open:border-sky-400 data-open:bg-sky-400/10 data-open:text-white [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:text-slate-400 focus:[&_svg]:text-sky-300",
+        "flex cursor-pointer items-center gap-2 rounded-l-none rounded-r-md border-l-2 border-transparent px-2.5 py-1.5 text-[13px] text-slate-300 outline-hidden select-none transition-colors duration-100 focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-open:border-sky-400 data-open:bg-sky-400/10 data-open:text-white [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:text-slate-400 focus:[&_svg]:text-sky-300",
         className,
       )}
       {...props}
@@ -154,7 +154,7 @@ function ContextMenuCheckboxItem({
       data-slot="context-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-md border-l-2 border-transparent py-1.5 pr-8 pl-2.5 text-[13px] text-slate-300 outline-hidden select-none focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex cursor-pointer items-center gap-2 rounded-l-none rounded-r-md border-l-2 border-transparent py-1.5 pr-8 pl-2.5 text-[13px] text-slate-300 outline-hidden select-none focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       checked={checked}
@@ -183,7 +183,7 @@ function ContextMenuRadioItem({
       data-slot="context-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-md border-l-2 border-transparent py-1.5 pr-8 pl-2.5 text-[13px] text-slate-300 outline-hidden select-none focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex cursor-pointer items-center gap-2 rounded-l-none rounded-r-md border-l-2 border-transparent py-1.5 pr-8 pl-2.5 text-[13px] text-slate-300 outline-hidden select-none focus:border-sky-400 focus:bg-sky-400/10 focus:text-white data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       {...props}
