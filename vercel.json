@@ -1,11 +1,15 @@
 {
   "buildCommand": "npm run build",
-  "devCommand": "vite",
   "installCommand": "npm ci",
   "framework": "vite",
+  "functions": {
+    "api/github/*.ts": {
+      "includeFiles": "src/data/portfolio.json"
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!api/|\\.well-known/).*)",
+      "source": "/((?!api/|src/|node_modules/|@|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

@@ -61,13 +61,17 @@ Contributions are welcome! Please fork the repo, create a feature branch, and su
 git clone https://github.com/HetulMistry/HetulMistry.github.io.git
 cd hetulmistry.github.io
 
-cp .env.example .env
+# Setup local environment variables
+cp .env.example .env.local
 
 # Install dependencies
 npm install
 
-# Development server (hot‑reload)
-npm run dev   # http://localhost:5173
+# Development server (hot-reload + local /console API)
+npm run dev          # http://localhost:5173
+
+# Or run with Vercel serverless functions locally
+npm run dev:vercel   # http://localhost:3000
 
 # Build for production
 npm run build
@@ -76,27 +80,31 @@ npm run build
 npm run preview
 ```
 
-## 📱 TWA
+## 🛠️ Admin Console (`/console`)
 
-The project includes a Trusted Web Activity configuration to package the portfolio as a native Android app using Google's `@bubblewrap/cli`.
+A private, password-protected dashboard at `/console` (unlisted and marked `noindex, nofollow`) lets you update all portfolio content without editing source files manually.
 
-- **Initialize TWA Project**:
-  ```bash
-  npm run twa:init
-  ```
-  *(One-time interactive setup, generates files under `pwa_out/`)*
+### Environment Variables
 
-- **Build and Sign App (APK/AAB)**:
-  ```powershell
-  # Set passwords (defaults to 'password123') and compile
-  $env:BUBBLEWRAP_KEYSTORE_PASSWORD="password123"
-  $env:BUBBLEWRAP_KEY_PASSWORD="password123"
-  npm run twa:build
-  ```
-  Produces `pwa_out/app-release-signed.apk` and `pwa_out/app-release-bundle.aab`.
+Set these in `.env.local` for local development and in **Vercel Project Settings → Environment Variables** for production/preview:
 
-- **Digital Asset Links (No Address Bar)**:
-  To launch the app in standalone fullscreen (hiding the Chrome address bar), ensure `public/.well-known/assetlinks.json` is deployed to the live domain so that Android can verify the app's signing signature.
+- `CONSOLE_PASSWORD` **(required)** — password used to unlock `/console`.
+- `GH_PAT` **(required in production)** — GitHub Personal Access Token with **`Contents: Read and write`** permission for `HetulMistry/HetulMistry.github.io` (used to commit `src/data/portfolio.json` updates).
+- Optional overrides: `GITHUB_REPO`, `GITHUB_BRANCH`, `CONSOLE_SESSION_SECRET`, `CONSOLE_SYNC_MODE` (`"local"` or `"github"`).
+
+### Accessing & Using the Console
+
+1. **Open `/console`**:
+   - Local Vite (`npm run dev`): `http://localhost:5173/console`
+   - Local Vercel (`npm run dev:vercel`): `http://localhost:3000/console`
+   - Production: `https://hetulmistry.tech/console`
+2. **Unlock** with `CONSOLE_PASSWORD` (issues a signed `HttpOnly; SameSite=Strict` session cookie).
+3. **Edit content** across the 7 tabs: **Personal**, **Hero**, **About**, **Skills**, **Projects**, **Contact**, and **Raw JSON** (supports import/export and schema validation).
+4. **Save (`Ctrl/⌘ + S` or Save button)**:
+   - **Local mode**: writes directly to `src/data/portfolio.json` and updates the site immediately via Vite HMR.
+   - **GitHub mode (Vercel)**: commits the updated `src/data/portfolio.json` to your active branch (`main` / `deploy/preview`), triggering an automatic Vercel rebuild (~30–60s). Project GitHub repo URLs and `githubUsername` also automatically sync with `/api/github/commits` and `/api/github/total-commits`.
+
+> **Note for `vercel dev`**: If you change `vite.config.ts` or `.env.local` while `npm run dev:vercel` is running and hit `ECONNREFUSED 127.0.0.1:<port>`, stop (`Ctrl+C`) and restart `npm run dev:vercel`.
 
 ## 📞 Contact
 

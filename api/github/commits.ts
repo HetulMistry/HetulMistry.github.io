@@ -1,4 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import {
+  ensureLocalEnvLoaded,
+  getGitHubTelemetryTargets,
+} from "../_lib/portfolio.js";
 
 interface GitHubCommit {
   sha: string;
@@ -21,13 +25,6 @@ interface ActivityCommit {
 interface ActivityData {
   [projectId: string]: ActivityCommit[];
 }
-
-const PROJECTS = {
-  "portfolio-website": "HetulMistry/HetulMistry.github.io",
-  "subscription-tracker": "HetulMistry/subscription-tracker",
-  "notion-clone": "HetulMistry/notion-clone",
-  "url-shortener": "HetulMistry/URL-Shortener",
-} as const;
 
 const IGNORED_BOT_AUTHORS = [
   "github-actions[bot]",
@@ -123,11 +120,13 @@ export default async function handler(
     return;
   }
 
+  ensureLocalEnvLoaded();
   const gitHubToken = process.env.GH_PAT;
+  const { projects: projectsMap } = getGitHubTelemetryTargets();
 
   try {
     const results = await Promise.all(
-      Object.entries(PROJECTS).map(async ([projectId, repo]) => {
+      Object.entries(projectsMap).map(async ([projectId, repo]) => {
         try {
           const commits = await fetchRepoCommits(repo, gitHubToken);
           return { projectId, commits };
@@ -143,7 +142,7 @@ export default async function handler(
 
     res.setHeader(
       "Cache-Control",
-      "public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600",
+      "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
     );
     res.setHeader("Content-Type", "application/json");
     res.status(200).json(activityData);

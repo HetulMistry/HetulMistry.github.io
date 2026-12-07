@@ -20,5 +20,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "api/_lib/console.ts",
+    "api/_lib/portfolio.ts",
+    "src/data/portfolioSchema.ts"
+  ]
 }

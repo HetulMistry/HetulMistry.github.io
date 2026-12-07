@@ -70,4 +70,20 @@ export const fallbackActivityData: ActivityData = {
         "feat: implement core URL management system with CRUD operations, custom aliasing, and analytics tracking",
     },
   ],
+  "test": [
+    {
+      hash: "35411f6",
+      message: "Merge branch 'update' into main",
+    },
+    {
+      hash: "8e32d8c",
+      message:
+        "fix: add target attributes to portfolio and LinkedIn links for better accessibility",
+    },
+    {
+      hash: "3bf5994",
+      message:
+        "feat: update README and add new SVG assets for header, portfolio, and LinkedIn",
+    },
+  ],
 };
