@@ -93,11 +93,13 @@ function AboutSculpture({
       const s = 1 + h * 0.16 + pulseBoost * 0.22;
       coreRef.current.scale.setScalar(s);
     }
-    barsRef.current.forEach((bar, i) => {
-      if (!bar) return;
+    const bars = barsRef.current;
+    for (let i = 0; i < bars.length; i++) {
+      const bar = bars[i];
+      if (!bar) continue;
       const wave = reducedMotion ? 0 : Math.sin(t * 2.2 + i * 0.9) * 0.18;
       bar.scale.y = 1 + wave + h * 0.32 + pulseBoost * 0.45;
-    });
+    }
   });
 
   return (
@@ -208,14 +210,16 @@ function SkillsSculpture({
     );
 
     const spread = 0.095 + h * 0.06 + pulseBoost * 0.08;
-    layersRef.current.forEach((layer, idx) => {
-      if (!layer) return;
+    const layers = layersRef.current;
+    for (let idx = 0; idx < layers.length; idx++) {
+      const layer = layers[idx];
+      if (!layer) continue;
       const offset = idx - 1.5;
       layer.position.y = offset * spread;
       layer.rotation.y = reducedMotion
         ? 0
         : Math.sin(t * 0.7 + idx * 0.6) * 0.08 + h * (idx - 1.5) * 0.12;
-    });
+    }
   });
 
   return (

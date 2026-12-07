@@ -22,10 +22,18 @@ export interface RuntimeStore {
   setProjectsSlot: (coords: SectionAnchorCoords) => void;
   getSectionAnchor: (id: SectionSculptureId) => SectionAnchorCoords;
   setSectionAnchor: (id: SectionSculptureId, coords: SectionAnchorCoords) => void;
+  hasActiveSectionAnchor: () => boolean;
   getSectionHovered: (id: SectionSculptureId) => boolean;
   setSectionHovered: (id: SectionSculptureId, hovered: boolean) => void;
   triggerSectionPulse: (id: SectionSculptureId) => void;
   getSectionPulseTimestamp: (id: SectionSculptureId) => number;
+  hasActiveSectionPulse: (nowSec?: number) => boolean;
+  isCameraAnimating: () => boolean;
+  setCameraAnimating: (v: boolean) => void;
+  isHoverAnimating: () => boolean;
+  setHoverAnimating: (v: boolean) => void;
+  setInvalidateCallback: (cb: (() => void) | null) => void;
+  requestRender: () => void;
 }
 
 export function createRuntimeStore(): RuntimeStore {
@@ -33,8 +41,12 @@ export function createRuntimeStore(): RuntimeStore {
   let smoothedProgress = 0;
   let pointerX = 0;
   let pointerY = 0;
+  const pointerCached = { x: 0, y: 0 };
+  let cameraAnimating = false;
+  let hoverAnimating = false;
+  let invalidateCb: (() => void) | null = null;
 
-  let projectsSlot: SectionAnchorCoords = { x: 0, y: 0, active: true };
+  const projectsSlot: SectionAnchorCoords = { x: 0, y: 0, active: true };
 
   const anchors: Record<SectionSculptureId, SectionAnchorCoords> = {
     about: { x: 0, y: -10, active: false },
@@ -63,19 +75,30 @@ export function createRuntimeStore(): RuntimeStore {
     setSmoothedProgress: (v) => {
       smoothedProgress = v;
     },
-    getPointer: () => ({ x: pointerX, y: pointerY }),
+    getPointer: () => {
+      pointerCached.x = pointerX;
+      pointerCached.y = pointerY;
+      return pointerCached;
+    },
     setPointer: (x, y) => {
       pointerX = x;
       pointerY = y;
     },
     getProjectsSlot: () => projectsSlot,
     setProjectsSlot: (coords) => {
-      projectsSlot = coords;
+      projectsSlot.x = coords.x;
+      projectsSlot.y = coords.y;
+      projectsSlot.active = coords.active;
     },
     getSectionAnchor: (id) => anchors[id],
     setSectionAnchor: (id, coords) => {
-      anchors[id] = coords;
+      const target = anchors[id];
+      target.x = coords.x;
+      target.y = coords.y;
+      target.active = coords.active;
     },
+    hasActiveSectionAnchor: () =>
+      anchors.about.active || anchors.skills.active || anchors.contact.active,
     getSectionHovered: (id) => hovered[id],
     setSectionHovered: (id, value) => {
       hovered[id] = value;
@@ -84,5 +107,23 @@ export function createRuntimeStore(): RuntimeStore {
       pulseTimestamps[id] = performance.now() * 0.001;
     },
     getSectionPulseTimestamp: (id) => pulseTimestamps[id],
+    hasActiveSectionPulse: (nowSec = performance.now() * 0.001) =>
+      (pulseTimestamps.about > 0 && nowSec - pulseTimestamps.about < 1.25) ||
+      (pulseTimestamps.skills > 0 && nowSec - pulseTimestamps.skills < 1.25) ||
+      (pulseTimestamps.contact > 0 && nowSec - pulseTimestamps.contact < 1.25),
+    isCameraAnimating: () => cameraAnimating,
+    setCameraAnimating: (v) => {
+      cameraAnimating = v;
+    },
+    isHoverAnimating: () => hoverAnimating,
+    setHoverAnimating: (v) => {
+      hoverAnimating = v;
+    },
+    setInvalidateCallback: (cb) => {
+      invalidateCb = cb;
+    },
+    requestRender: () => {
+      invalidateCb?.();
+    },
   };
 }

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { SectionSculptureId } from "@/components/3d/runtime/runtimeStore";
 
 interface Section3DAnchorProps {
@@ -28,6 +29,10 @@ export function Section3DAnchor({
   label,
   className = "",
 }: Section3DAnchorProps) {
+  useEffect(() => {
+    window.dispatchEvent(new Event("runtime:anchor-mount"));
+  }, []);
+
   return (
     <button
       id={domId}
@@ -84,7 +89,7 @@ export function Section3DAnchor({
         )}
       </div>
 
-      <span className="relative z-10 mb-1.5 rounded border border-white/10 bg-[#08090C]/85 px-2 py-0.5 font-mono text-[10px] text-slate-400 opacity-75 backdrop-blur transition-opacity duration-150 group-hover:text-slate-200 group-hover:opacity-100">
+      <span className="relative z-10 mb-1.5 rounded border border-white/10 bg-[#08090C]/92 px-2 py-0.5 font-mono text-[10px] text-slate-400 opacity-75 transition-opacity duration-150 group-hover:text-slate-200 group-hover:opacity-100">
         {label}
       </span>
     </button>

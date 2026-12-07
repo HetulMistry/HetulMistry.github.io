@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { CameraRig } from "./camera/CameraRig";
 import { RuntimeEnvironment } from "./materials/RuntimeEnvironment";
@@ -19,6 +19,63 @@ interface RuntimeWorldProps {
   ideProps: SpatialIDEContentProps;
   onClickPanel: (panel: HeroPanelKind) => void;
   onFirstFrame: () => void;
+}
+
+function DemandLoopController({
+  store,
+  reducedMotion,
+}: {
+  store: RuntimeStore;
+  reducedMotion: boolean;
+}) {
+  const { invalidate, gl, scene, camera } = useThree();
+  const prewarmedRef = useRef(false);
+
+  useEffect(() => {
+    if (!prewarmedRef.current) {
+      prewarmedRef.current = true;
+      // Pre-compile all scene shaders (including initially-hidden section sculptures)
+      // so scrolling down never triggers a mid-scroll WebGL program compile stall.
+      const hiddenGroups: THREE.Object3D[] = [];
+      scene.traverse((obj) => {
+        if (!obj.visible) {
+          hiddenGroups.push(obj);
+          obj.visible = true;
+        }
+      });
+      try {
+        gl.compile(scene, camera);
+      } finally {
+        for (let i = 0; i < hiddenGroups.length; i++) {
+          hiddenGroups[i].visible = false;
+        }
+      }
+    }
+  }, [camera, gl, scene]);
+
+  useEffect(() => {
+    store.setInvalidateCallback(invalidate);
+    invalidate();
+    return () => {
+      store.setInvalidateCallback(null);
+    };
+  }, [invalidate, store]);
+
+  useFrame(() => {
+    const p = store.getSmoothedProgress();
+    const needsFrame =
+      (!reducedMotion &&
+        (p < 0.998 || store.hasActiveSectionAnchor())) ||
+      store.isCameraAnimating() ||
+      store.isHoverAnimating() ||
+      store.hasActiveSectionPulse();
+
+    if (needsFrame) {
+      invalidate();
+    }
+  });
+
+  return null;
 }
 
 export function RuntimeWorld({
@@ -48,19 +105,21 @@ export function RuntimeWorld({
     if (pointerLightRef.current) {
       const p = store.getSmoothedProgress();
       const spread = 1 - THREE.MathUtils.smoothstep(p, 0.2, 0.85);
-      const pointer = store.getPointer();
-      const damp = 1 - Math.exp(-7 * Math.min(delta, 0.05));
-      pointerLightRef.current.position.x = THREE.MathUtils.lerp(
-        pointerLightRef.current.position.x,
-        pointer.x * 2.4,
-        damp,
-      );
-      pointerLightRef.current.position.y = THREE.MathUtils.lerp(
-        pointerLightRef.current.position.y,
-        -pointer.y * 1.4 + 0.3,
-        damp,
-      );
       pointerLightRef.current.intensity = 1.6 * spread;
+      if (spread > 0.001) {
+        const pointer = store.getPointer();
+        const damp = 1 - Math.exp(-7 * Math.min(delta, 0.05));
+        pointerLightRef.current.position.x = THREE.MathUtils.lerp(
+          pointerLightRef.current.position.x,
+          pointer.x * 2.4,
+          damp,
+        );
+        pointerLightRef.current.position.y = THREE.MathUtils.lerp(
+          pointerLightRef.current.position.y,
+          -pointer.y * 1.4 + 0.3,
+          damp,
+        );
+      }
     }
   });
 
@@ -100,6 +159,8 @@ export function RuntimeWorld({
         materials={materials}
         reducedMotion={reducedMotion}
       />
+
+      <DemandLoopController store={store} reducedMotion={reducedMotion} />
     </>
   );
 }

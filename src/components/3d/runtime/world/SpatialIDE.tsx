@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Html } from "@react-three/drei";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ArrowDownRight } from "lucide-react";
 import * as THREE from "three";
@@ -19,8 +18,17 @@ import { MotionProvider } from "@/lib/motion";
 import { IDE_DISTANCE_FACTOR } from "../camera/CameraPath";
 import type { RuntimeMaterialSet } from "../materials/runtimeMaterials";
 import type { RuntimeStore } from "../runtimeStore";
+import { SpatialPanelHtml } from "./SpatialPanelHtml";
 
 export type HeroPanelKind = "header" | "explorer" | "editor" | "terminal" | "status";
+
+const PANEL_KINDS: readonly HeroPanelKind[] = [
+  "header",
+  "explorer",
+  "editor",
+  "terminal",
+  "status",
+];
 
 export interface SpatialIDEContentProps {
   activeFile: WorkspaceFileId;
@@ -79,20 +87,20 @@ const tempVec = new THREE.Vector3();
 const dummy = new THREE.Object3D();
 
 /**
- * Five separate real DOM/React IDE panels rendered inside Three.js via <Html transform>,
+ * Five separate real DOM/React IDE panels rendered inside Three.js via SpatialPanelHtml,
  * surrounded by multi-depth IDE-relevant parallax elements (foreground corner brackets,
  * background structural rails/fins, and curved inter-panel data conduits).
  * - In Hero: hovering any panel lifts and illuminates it; clicking transitions into #projects.
  * - On scroll: panels and brackets converge seamlessly into one unified 1:1 IDE section.
  */
-export function SpatialIDE({
+export const SpatialIDE = memo(function SpatialIDE({
   store,
   materials,
   portalRef,
   ideProps,
   onClickPanel,
 }: SpatialIDEProps) {
-  const { size } = useThree();
+  const { size, invalidate } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const frameRef = useRef<THREE.Group>(null);
   const bgParallaxRef = useRef<THREE.Group>(null);
@@ -106,8 +114,6 @@ export function SpatialIDE({
   const terminalRef = useRef<THREE.Group>(null);
   const statusRef = useRef<THREE.Group>(null);
 
-  const [heroOverlayActive, setHeroOverlayActive] = useState(true);
-  const [hoveredPanel, setHoveredPanel] = useState<HeroPanelKind | null>(null);
   const overlayRef = useRef(true);
   const hoveredRef = useRef<HeroPanelKind | null>(null);
   const hoverAmountsRef = useRef<Record<HeroPanelKind, number>>({
@@ -133,7 +139,7 @@ export function SpatialIDE({
   const worldW = domW * scale;
   const worldH = domH * scale;
 
-  // Joined panel centers in world units (memoized so hover state updates never rebuild geometry)
+  // Joined panel centers in world units (memoized so hover updates never rebuild geometry)
   const { headerPos, statusPos, explorerPos, editorPos, terminalPos } = useMemo(
     () => ({
       headerPos: [0, (domH / 2 - headerH / 2) * scale] as [number, number],
@@ -214,10 +220,20 @@ export function SpatialIDE({
     };
   }, [conduits, pulseGeo, frameEdgesGeo, finEdgesGeo]);
 
-  const handlePanelHover = (panel: HeroPanelKind | null) => {
-    hoveredRef.current = panel;
-    setHoveredPanel(panel);
-  };
+  // Trigger a demand render frame when IDE dimensions or terminal open state change
+  useEffect(() => {
+    invalidate();
+  }, [domW, domH, ideProps.terminalOpen, invalidate]);
+
+  const handlePanelHover = useCallback(
+    (panel: HeroPanelKind | null) => {
+      if (hoveredRef.current === panel) return;
+      hoveredRef.current = panel;
+      store.setHoverAnimating(true);
+      store.requestRender();
+    },
+    [store],
+  );
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -225,10 +241,17 @@ export function SpatialIDE({
     const shouldLockHero = p < 0.86;
     if (shouldLockHero !== overlayRef.current) {
       overlayRef.current = shouldLockHero;
-      setHeroOverlayActive(shouldLockHero);
+      portalRef.current?.setAttribute(
+        "data-hero-overlay",
+        shouldLockHero ? "true" : "false",
+      );
+      window.dispatchEvent(
+        new CustomEvent("runtime:ide-docked", {
+          detail: { docked: !shouldLockHero },
+        }),
+      );
       if (!shouldLockHero && hoveredRef.current !== null) {
         hoveredRef.current = null;
-        setHoveredPanel(null);
       }
     }
 
@@ -238,15 +261,20 @@ export function SpatialIDE({
     const pointer = store.getPointer();
     const slot = store.getProjectsSlot();
 
-    // Smooth per-panel hover lift factors
+    // Smooth per-panel hover lift factors without causing React re-renders
     const hoverDamp = 1 - Math.exp(-11 * dt);
     const hoverAmts = hoverAmountsRef.current;
-    (["header", "explorer", "editor", "terminal", "status"] as HeroPanelKind[]).forEach(
-      (k) => {
-        const target = shouldLockHero && hoveredRef.current === k ? 1 : 0;
-        hoverAmts[k] = THREE.MathUtils.lerp(hoverAmts[k], target, hoverDamp);
-      },
-    );
+    let hoverStillDamping = false;
+    for (let i = 0; i < PANEL_KINDS.length; i++) {
+      const k = PANEL_KINDS[i];
+      const target = shouldLockHero && hoveredRef.current === k ? 1 : 0;
+      const next = THREE.MathUtils.lerp(hoverAmts[k], target, hoverDamp);
+      hoverAmts[k] = Math.abs(next - target) < 0.002 ? target : next;
+      if (hoverAmts[k] !== target) {
+        hoverStillDamping = true;
+      }
+    }
+    store.setHoverAnimating(hoverStillDamping);
 
     if (rootRef.current) {
       rootRef.current.visible = slot.active;
@@ -262,9 +290,11 @@ export function SpatialIDE({
     // Background parallax architectural layer moves slower / opposite pointer
     if (bgParallaxRef.current) {
       bgParallaxRef.current.visible = spread > 0.04;
-      bgParallaxRef.current.position.x = -pointer.x * 0.24 * spread;
-      bgParallaxRef.current.position.y = pointer.y * 0.16 * spread;
-      bgParallaxRef.current.scale.setScalar(0.9 + spread * 0.1);
+      if (bgParallaxRef.current.visible) {
+        bgParallaxRef.current.position.x = -pointer.x * 0.24 * spread;
+        bgParallaxRef.current.position.y = pointer.y * 0.16 * spread;
+        bgParallaxRef.current.scale.setScalar(0.9 + spread * 0.1);
+      }
     }
 
     // Foreground corner aperture brackets move stronger with pointer for depth, then dock onto frame
@@ -371,13 +401,7 @@ export function SpatialIDE({
     }
   });
 
-  const panelPointerProps = heroOverlayActive
-    ? { pointerEvents: "none" as const }
-    : { pointerEvents: "auto" as const };
-
   const renderHoverOverlay = (panel: HeroPanelKind, showPrimaryCta = false) => {
-    if (!heroOverlayActive) return null;
-    const isHovered = hoveredPanel === panel;
     const meta = PANEL_BADGES[panel];
 
     return (
@@ -387,19 +411,19 @@ export function SpatialIDE({
         onMouseEnter={() => handlePanelHover(panel)}
         onMouseLeave={() => handlePanelHover(null)}
         aria-label={`${meta.tag}: ${meta.title}`}
-        style={{
-          pointerEvents: "auto",
-          borderColor: isHovered ? meta.accent : "rgba(255,255,255,0.08)",
-        }}
-        className="group absolute inset-0 z-30 flex cursor-pointer flex-col justify-between border bg-transparent p-3 transition duration-200 hover:bg-sky-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        style={
+          {
+            pointerEvents: "auto",
+            "--panel-accent": meta.accent,
+          } as React.CSSProperties
+        }
+        className="spatial-hero-overlay group absolute inset-0 z-30 flex cursor-pointer flex-col justify-between border border-white/8 bg-transparent p-3 transition-colors duration-200 hover:border-(--panel-accent) hover:bg-sky-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         <div
-          className={`inline-flex w-fit items-center gap-2 rounded border px-2 py-1 font-mono text-[10px] backdrop-blur-md transition-opacity duration-150 ${
-            isHovered ? "opacity-100" : "opacity-0"
-          }`}
+          className="inline-flex w-fit items-center gap-2 rounded border px-2 py-1 font-mono text-[10px] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
           style={{
             borderColor: `${meta.accent}66`,
-            backgroundColor: "rgba(9, 13, 21, 0.92)",
+            backgroundColor: "rgba(9, 13, 21, 0.94)",
             color: meta.accent,
           }}
         >
@@ -409,7 +433,7 @@ export function SpatialIDE({
 
         {showPrimaryCta && (
           <div className="flex justify-end">
-            <span className="inline-flex items-center gap-2 rounded-md border border-sky-400/40 bg-[#090d15]/92 px-3.5 py-2 font-mono text-xs font-medium text-sky-300 shadow-lg backdrop-blur transition group-hover:border-sky-300 group-hover:bg-[#0d1422] group-hover:text-white">
+            <span className="inline-flex items-center gap-2 rounded-md border border-sky-400/40 bg-[#090d15]/95 px-3.5 py-2 font-mono text-xs font-medium text-sky-300 shadow-lg transition-colors group-hover:border-sky-300 group-hover:bg-[#0d1422] group-hover:text-white">
               <span>Click any panel to enter IDE</span>
               <ArrowDownRight
                 size={14}
@@ -509,7 +533,7 @@ export function SpatialIDE({
           position={[0, 0, -0.025]}
           material={materials.obsidian}
           onClick={(e) => {
-            if (heroOverlayActive) {
+            if (overlayRef.current) {
               e.stopPropagation();
               onClickPanel("editor");
             }
@@ -529,30 +553,35 @@ export function SpatialIDE({
         <mesh position={[0, 0, -0.018]} material={materials.graphite}>
           <boxGeometry args={[domW * scale, headerH * scale, 0.032]} />
         </mesh>
-        <Html
-          transform
+        <SpatialPanelHtml
           position={[0, 0, 0.002]}
           distanceFactor={IDE_DISTANCE_FACTOR}
-          portal={portalRef as React.RefObject<HTMLElement>}
+          portal={portalRef}
           zIndexRange={[20, 1]}
-          {...panelPointerProps}
+          pointerEvents="none"
         >
           <div
-            style={{ width: `${domW}px`, height: `${headerH}px` }}
+            style={{
+              width: `${domW}px`,
+              height: `${headerH}px`,
+              contain: "layout style paint",
+            }}
             className="relative overflow-hidden rounded-t-xl border border-b-0 border-white/12"
           >
-            <IdeHeaderPanel
-              activeFile={ideProps.activeFile}
-              openTabs={ideProps.openTabs}
-              terminalOpen={ideProps.terminalOpen}
-              onOpenFile={ideProps.onOpenFile}
-              onCloseTab={ideProps.onCloseTab}
-              onToggleTerminal={ideProps.onToggleTerminal}
-              onSearchClick={ideProps.onSearchClick}
-            />
+            <div className="spatial-ide-panel-body h-full w-full">
+              <IdeHeaderPanel
+                activeFile={ideProps.activeFile}
+                openTabs={ideProps.openTabs}
+                terminalOpen={ideProps.terminalOpen}
+                onOpenFile={ideProps.onOpenFile}
+                onCloseTab={ideProps.onCloseTab}
+                onToggleTerminal={ideProps.onToggleTerminal}
+                onSearchClick={ideProps.onSearchClick}
+              />
+            </div>
             {renderHoverOverlay("header")}
           </div>
-        </Html>
+        </SpatialPanelHtml>
       </group>
 
       {/* PANEL 2: File Explorer Sidebar */}
@@ -560,25 +589,30 @@ export function SpatialIDE({
         <mesh position={[0, 0, -0.018]} material={materials.graphite}>
           <boxGeometry args={[explorerW * scale, middleH * scale, 0.032]} />
         </mesh>
-        <Html
-          transform
+        <SpatialPanelHtml
           position={[0, 0, 0.002]}
           distanceFactor={IDE_DISTANCE_FACTOR}
-          portal={portalRef as React.RefObject<HTMLElement>}
+          portal={portalRef}
           zIndexRange={[20, 1]}
-          {...panelPointerProps}
+          pointerEvents="none"
         >
           <div
-            style={{ width: `${explorerW}px`, height: `${middleH}px` }}
+            style={{
+              width: `${explorerW}px`,
+              height: `${middleH}px`,
+              contain: "layout style paint",
+            }}
             className="relative overflow-hidden border-l border-white/12"
           >
-            <IdeExplorerPanel
-              activeFile={ideProps.activeFile}
-              onOpenFile={ideProps.onOpenFile}
-            />
+            <div className="spatial-ide-panel-body h-full w-full">
+              <IdeExplorerPanel
+                activeFile={ideProps.activeFile}
+                onOpenFile={ideProps.onOpenFile}
+              />
+            </div>
             {renderHoverOverlay("explorer")}
           </div>
-        </Html>
+        </SpatialPanelHtml>
       </group>
 
       {/* PANEL 3: Main Editor Canvas */}
@@ -586,28 +620,34 @@ export function SpatialIDE({
         <mesh position={[0, 0, -0.018]} material={materials.graphite}>
           <boxGeometry args={[rightW * scale, editorH * scale, 0.032]} />
         </mesh>
-        <Html
-          transform
+        <SpatialPanelHtml
           position={[0, 0, 0.002]}
           distanceFactor={IDE_DISTANCE_FACTOR}
-          portal={portalRef as React.RefObject<HTMLElement>}
+          portal={portalRef}
           zIndexRange={[20, 1]}
-          {...panelPointerProps}
+          pointerEvents="none"
         >
           <MotionProvider>
             <div
-              style={{ width: `${rightW}px`, height: `${editorH}px` }}
+              style={{
+                width: `${rightW}px`,
+                height: `${editorH}px`,
+                contain: "layout style paint",
+              }}
               className="relative overflow-hidden border-r border-white/12"
             >
-              <IdeEditorPanel
-                activeFile={ideProps.activeFile}
-                activityData={ideProps.activityData}
-                isLoading={ideProps.activityLoading}
-              />
+              <div className="spatial-ide-panel-body h-full w-full">
+                <IdeEditorPanel
+                  activeFile={ideProps.activeFile}
+                  activityData={ideProps.activityData}
+                  isLoading={ideProps.activityLoading}
+                  deferPreview
+                />
+              </div>
               {renderHoverOverlay("editor", true)}
             </div>
           </MotionProvider>
-        </Html>
+        </SpatialPanelHtml>
       </group>
 
       {/* PANEL 4: Interactive Custom Terminal */}
@@ -615,30 +655,35 @@ export function SpatialIDE({
         <mesh position={[0, 0, -0.018]} material={materials.obsidian}>
           <boxGeometry args={[rightW * scale, terminalH * scale, 0.032]} />
         </mesh>
-        <Html
-          transform
+        <SpatialPanelHtml
           position={[0, 0, 0.002]}
           distanceFactor={IDE_DISTANCE_FACTOR}
-          portal={portalRef as React.RefObject<HTMLElement>}
+          portal={portalRef}
           zIndexRange={[20, 1]}
-          {...panelPointerProps}
+          pointerEvents="none"
         >
           <div
-            style={{ width: `${rightW}px`, height: `${terminalH}px` }}
+            style={{
+              width: `${rightW}px`,
+              height: `${terminalH}px`,
+              contain: "layout style paint",
+            }}
             className="relative overflow-hidden border-r border-white/12 bg-[#070a10]"
           >
-            <IdeTerminal
-              isOpen={ideProps.terminalOpen}
-              onToggleOpen={ideProps.onToggleTerminal}
-              activeFile={ideProps.activeFile}
-              onOpenFile={ideProps.onOpenFile}
-              activityData={ideProps.activityData}
-              externalCommand={ideProps.externalCommand}
-              onScrollTop={ideProps.onScrollTop}
-            />
+            <div className="spatial-ide-panel-body h-full w-full">
+              <IdeTerminal
+                isOpen={ideProps.terminalOpen}
+                onToggleOpen={ideProps.onToggleTerminal}
+                activeFile={ideProps.activeFile}
+                onOpenFile={ideProps.onOpenFile}
+                activityData={ideProps.activityData}
+                externalCommand={ideProps.externalCommand}
+                onScrollTop={ideProps.onScrollTop}
+              />
+            </div>
             {renderHoverOverlay("terminal")}
           </div>
-        </Html>
+        </SpatialPanelHtml>
       </group>
 
       {/* PANEL 5: Status Bar */}
@@ -646,27 +691,32 @@ export function SpatialIDE({
         <mesh position={[0, 0, -0.014]} material={materials.titanium}>
           <boxGeometry args={[domW * scale, statusH * scale, 0.025]} />
         </mesh>
-        <Html
-          transform
+        <SpatialPanelHtml
           position={[0, 0, 0.002]}
           distanceFactor={IDE_DISTANCE_FACTOR}
-          portal={portalRef as React.RefObject<HTMLElement>}
+          portal={portalRef}
           zIndexRange={[20, 1]}
-          {...panelPointerProps}
+          pointerEvents="none"
         >
           <div
-            style={{ width: `${domW}px`, height: `${statusH}px` }}
+            style={{
+              width: `${domW}px`,
+              height: `${statusH}px`,
+              contain: "layout style paint",
+            }}
             className="relative overflow-hidden rounded-b-xl border border-t-0 border-white/12"
           >
-            <IdeStatusPanel
-              activeFile={ideProps.activeFile}
-              terminalOpen={ideProps.terminalOpen}
-              onToggleTerminal={ideProps.onToggleTerminal}
-            />
+            <div className="spatial-ide-panel-body h-full w-full">
+              <IdeStatusPanel
+                activeFile={ideProps.activeFile}
+                terminalOpen={ideProps.terminalOpen}
+                onToggleTerminal={ideProps.onToggleTerminal}
+              />
+            </div>
             {renderHoverOverlay("status")}
           </div>
-        </Html>
+        </SpatialPanelHtml>
       </group>
     </group>
   );
-}
+});

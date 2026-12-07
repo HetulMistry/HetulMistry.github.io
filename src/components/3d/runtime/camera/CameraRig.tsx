@@ -115,6 +115,14 @@ export function CameraRig({ store, reducedMotion }: CameraRigProps) {
       camDamp,
     );
 
+    const isMoving =
+      Math.abs(smoothed - store.getTargetProgress()) > 0.0005 ||
+      currentPosRef.current.distanceToSquared(tempPos) > 1e-7 ||
+      currentTargetRef.current.distanceToSquared(tempTarget) > 1e-7 ||
+      Math.abs(pointerSmoothRef.current.x - pointer.x) > 0.001 ||
+      Math.abs(pointerSmoothRef.current.y - pointer.y) > 0.001;
+    store.setCameraAnimating(isMoving);
+
     cam.position.copy(currentPosRef.current);
     cam.lookAt(currentTargetRef.current);
 

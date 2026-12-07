@@ -12,7 +12,7 @@ export interface RuntimeMaterialSet {
   graphite: THREE.MeshStandardMaterial;
   titanium: THREE.MeshStandardMaterial;
   slateFrame: THREE.MeshStandardMaterial;
-  glassPanel: THREE.MeshPhysicalMaterial;
+  glassPanel: THREE.MeshStandardMaterial;
   cyanEmissive: THREE.MeshBasicMaterial;
   greenEmissive: THREE.MeshBasicMaterial;
   purpleEmissive: THREE.MeshBasicMaterial;
@@ -51,15 +51,14 @@ export function createRuntimeMaterialSet(): RuntimeMaterialSet {
     envMapIntensity: 1.15,
   });
 
-  const glassPanel = new THREE.MeshPhysicalMaterial({
-    color: "#132036",
-    metalness: 0.12,
-    roughness: 0.14,
+  const glassPanel = new THREE.MeshStandardMaterial({
+    color: "#15253f",
+    metalness: 0.3,
+    roughness: 0.16,
     transparent: true,
-    opacity: 0.58,
-    transmission: 0.2,
-    ior: 1.45,
-    envMapIntensity: 1.3,
+    opacity: 0.62,
+    depthWrite: false,
+    envMapIntensity: 1.35,
   });
 
   const cyanEmissive = new THREE.MeshBasicMaterial({
