@@ -66,6 +66,16 @@ body {
   border-radius: 999px;
 }
 
+/* Horizontally scrollable strips (tabs, chips) that should swipe without a visible bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .dev-grid-bg {
   background-image:
     linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),

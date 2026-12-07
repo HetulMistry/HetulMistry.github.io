@@ -203,7 +203,8 @@ export default function Portfolio() {
   }, [location.hash]);
 
   useEffect(() => {
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    // The 3D runtime is composed for desktop widths; phones and tablets get the 2D layout.
+    const compactQuery = window.matchMedia("(max-width: 1023px)");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection =
       "connection" in navigator
@@ -224,18 +225,18 @@ export default function Portfolio() {
 
       setReducedMotion(motionQuery.matches);
       setCanRenderRuntime(
-        !mobileQuery.matches && !motionQuery.matches && !isLowData && !isFramed,
+        !compactQuery.matches && !motionQuery.matches && !isLowData && !isFramed,
       );
     };
 
     updatePreference();
 
-    mobileQuery.addEventListener("change", updatePreference);
+    compactQuery.addEventListener("change", updatePreference);
     motionQuery.addEventListener("change", updatePreference);
     connection?.addEventListener?.("change", updatePreference);
 
     return () => {
-      mobileQuery.removeEventListener("change", updatePreference);
+      compactQuery.removeEventListener("change", updatePreference);
       motionQuery.removeEventListener("change", updatePreference);
       connection?.removeEventListener?.("change", updatePreference);
     };

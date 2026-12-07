@@ -35,13 +35,17 @@ export function sampleZoomCameraState(
   const navOffsetWorldY = 0;
 
   const aspect = viewportWidth / Math.max(1, viewportHeight);
-  const aspectBackoff = aspect < 1.55 ? (1.55 - aspect) * 2.2 : 0;
+  // Narrower windows (e.g. 1024x768) back the camera off and pan it left so the
+  // floating panels clear the hero copy column instead of sliding under it.
+  const narrowness = Math.max(0, 1.55 - aspect);
+  const aspectBackoff = narrowness * 2.2;
+  const narrowPan = narrowness * 2.0;
 
-  const startPosX = -2.65 - (aspect < 1.55 ? (1.55 - aspect) * 0.35 : 0);
+  const startPosX = -2.65 - narrowness * 0.35 - narrowPan;
   const startPosY = 0.32;
   const startPosZ = 7.45 + aspectBackoff;
 
-  const startTargetX = -2.28;
+  const startTargetX = -2.28 - narrowPan;
   const startTargetY = 0.04;
   const startTargetZ = 0.0;
 

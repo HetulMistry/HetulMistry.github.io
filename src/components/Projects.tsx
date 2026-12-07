@@ -591,16 +591,16 @@ function DesktopExplorer({
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-white/8 bg-dark-950/80 px-4 py-1.5 font-mono text-[11px] text-slate-500">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-2 whitespace-nowrap border-t border-white/8 bg-dark-950/80 px-3 py-1.5 font-mono text-[11px] text-slate-500 sm:px-4">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <span className="inline-flex items-center gap-1.5 text-sky-400">
             <GitBranch size={11} />
             main
           </span>
-          <span>{allProjects.length} workspace files</span>
+          <span className="hidden sm:inline">{allProjects.length} workspace files</span>
         </div>
-        <div className="flex items-center gap-4">
-          <span>UTF-8</span>
+        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          <span className="hidden sm:inline">UTF-8</span>
           <span>TypeScript React</span>
         </div>
       </div>

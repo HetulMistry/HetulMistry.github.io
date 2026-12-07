@@ -221,19 +221,19 @@ const About = memo(function About({
               </div>
               <div className="space-y-2 text-slate-300">
                 <div className="flex justify-between gap-4">
-                  <span className="text-slate-500">primaryStack</span>
+                  <span className="shrink-0 text-slate-500">primaryStack</span>
                   <span className="text-right text-sky-300">
                     {portfolioData.personal.primaryStackLabel}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-slate-500">location</span>
+                  <span className="shrink-0 text-slate-500">location</span>
                   <span className="text-right">
                     {portfolioData.personal.shortLocation}
                   </span>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <span className="text-slate-500">github</span>
+                  <span className="shrink-0 text-slate-500">github</span>
                   <a
                     href={portfolioData.personal.githubProfileUrl}
                     target="_blank"
@@ -254,21 +254,21 @@ const About = memo(function About({
             transition={{ duration: 0.4, delay: 0.08 }}
             className="surface-card overflow-hidden rounded-lg"
           >
-            <div className="flex items-center justify-between border-b border-white/8 bg-white/2 px-4 py-2.5">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-between gap-3 border-b border-white/8 bg-white/2 px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex gap-1.5" aria-hidden>
                   <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
                 </div>
-                <span className="font-mono text-xs text-slate-400">
+                <span className="truncate font-mono text-xs text-slate-400">
                   developer.profile.json
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleCopyProfile}
-                className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-white/4 px-2 py-1 font-mono text-[11px] text-slate-400 transition hover:border-white/20 hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-white/10 bg-white/4 px-2 py-1 font-mono text-[11px] text-slate-400 transition hover:border-white/20 hover:text-white"
               >
                 {copiedJson ? (
                   <>

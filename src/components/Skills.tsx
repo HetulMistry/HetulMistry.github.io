@@ -86,10 +86,10 @@ const Skills = memo(function Skills({
             >
               <SpotlightCard
                 spotlightColor={resolveSpotlightColor(category.accentColor)}
-                className="h-full rounded-lg p-6 hover:-translate-y-0.5"
+                className="h-full rounded-lg p-5 hover:-translate-y-0.5 sm:p-6"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-center gap-3.5 sm:items-start">
                     <div
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/12 bg-white/5 shadow-inner"
                       style={{ color: category.accentColor }}
@@ -100,7 +100,7 @@ const Skills = memo(function Skills({
                       <h3 className="font-display text-lg font-semibold text-white">
                         {category.title}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-6 text-slate-400">
+                      <p className="mt-1.5 hidden text-sm leading-6 text-slate-400 sm:block">
                         {category.description}
                       </p>
                     </div>
@@ -109,6 +109,9 @@ const Skills = memo(function Skills({
                     0{index + 1}
                   </span>
                 </div>
+                <p className="mt-3 text-sm leading-6 text-slate-400 sm:hidden">
+                  {category.description}
+                </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
                   {category.skills.map((skill) => (

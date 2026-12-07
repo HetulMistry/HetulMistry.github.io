@@ -27,9 +27,9 @@ const Hero = memo(function Hero({
         }`}
       />
 
-      {/* Desktop Hero right-side preview: skeleton while 3D initializes, or lightweight SVG fallback */}
+      {/* Desktop (lg+) hero right-side preview: skeleton while 3D initializes, or lightweight SVG fallback */}
       {canRenderScene && !runtimeReady && (
-        <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center transition-opacity duration-300 md:flex lg:left-[52%]">
+        <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center transition-opacity duration-300 lg:left-[52%] lg:flex">
           <button
             type="button"
             onClick={onInspectNextSection}
@@ -42,7 +42,7 @@ const Hero = memo(function Hero({
       )}
 
       {!canRenderScene && (
-        <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center md:flex lg:left-[52%]">
+        <div className="pointer-events-auto absolute bottom-8 left-[48%] right-6 top-24 z-15 hidden items-center justify-center lg:left-[52%] lg:flex">
           <div className="w-full max-w-md">
             <RuntimeFallback />
           </div>
@@ -111,9 +111,9 @@ const Hero = memo(function Hero({
             </a>
           </div>
 
-          {/* Lightweight interactive fallback strictly for small mobile viewports */}
+          {/* Inline fallback for phones and tablets, where the side preview would overlap the copy */}
           {!canRenderScene && (
-            <div className="mt-8 md:hidden">
+            <div className="mt-8 max-w-xl lg:hidden">
               <RuntimeFallback />
             </div>
           )}

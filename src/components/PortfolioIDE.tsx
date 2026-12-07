@@ -226,7 +226,7 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
         <div
           role="tablist"
           aria-label="Open workspace tabs"
-          className="flex h-[38px] items-center overflow-x-auto border-b border-white/8 bg-[#080b11]/85"
+          className="scrollbar-none flex h-[38px] items-center overflow-x-auto border-b border-white/8 bg-[#080b11]/85"
         >
           {openTabs.map((tabId) => {
             const meta = getWorkspaceFileMeta(tabId);
@@ -480,16 +480,16 @@ export const IdeStatusPanel = memo(function IdeStatusPanel({
   const activeMeta = getWorkspaceFileMeta(activeFile);
 
   return (
-    <div className="flex h-full w-full items-center justify-between gap-2 border-t border-white/8 bg-[#070a10] px-4 font-mono text-[11px] text-slate-500">
-      <div className="flex items-center gap-4">
+    <div className="flex h-full w-full items-center justify-between gap-2 whitespace-nowrap border-t border-white/8 bg-[#070a10] px-3 font-mono text-[11px] text-slate-500 sm:px-4">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
         <span className="inline-flex items-center gap-1.5 text-sky-400">
           <GitBranch size={11} />
           main
         </span>
-        <span>{allProjects.length + 3} workspace files</span>
+        <span className="hidden sm:inline">{allProjects.length + 3} workspace files</span>
       </div>
-      <div className="flex items-center gap-4">
-        <span>UTF-8</span>
+      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+        <span className="hidden sm:inline">UTF-8</span>
         <span className="text-slate-300">{activeMeta.language}</span>
         <button
           type="button"
@@ -551,7 +551,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             onSearchClick={props.onSearchClick}
           />
 
-          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/8 bg-[#080c13] px-3 py-2 md:hidden">
+          <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto border-b border-white/8 bg-[#080c13] px-3 py-2 md:hidden">
             {mobileFiles.map((id) => {
               const meta = getWorkspaceFileMeta(id);
               const active = id === props.activeFile;
