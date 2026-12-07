@@ -1,14 +1,18 @@
-import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IdeTerminal } from "../../src/components/IdeTerminal";
 import PortfolioIDE, { IdeExplorerPanel, IdeHeaderPanel } from "../../src/components/PortfolioIDE";
 import { Command, CommandItem, CommandList } from "../../src/components/ui/command";
+import { LazySection } from "../../src/components/ui/LazySection";
 import { ProjectDetails } from "../../src/components/Projects";
+import { AboutSkeleton, SpatialIDESkeleton } from "../../src/components/ui/skeletons";
 import { SpotlightCard } from "../../src/components/ui/spotlight-card";
 import { GitHubContributions } from "../../src/components/ui/github-contributions";
 import { ErrorBoundary } from "../../src/components/ErrorBoundary";
 import { MotionProvider } from "../../src/lib/motion";
+import { revealPortfolioSection } from "../../src/lib/section-reveal";
+import { getTheme, initTheme, setTheme, toggleTheme } from "../../src/lib/theme";
 import { portfolioData } from "../../src/data/portfolioData";
 import { fallbackActivityData } from "../../src/data/fallback-commits";
 
@@ -302,5 +306,63 @@ describe("React component & hook white-box tests", () => {
         value: originalLocation,
       });
     }
+  });
+
+  it("LazySection renders skeleton until revealPortfolioSection triggers hydration", async () => {
+    render(
+      <>
+        <SpatialIDESkeleton />
+        <LazySection id="about" fallback={<AboutSkeleton />}>
+          <div data-testid="lazy-about-body">About Hydrated</div>
+        </LazySection>
+      </>,
+    );
+
+    expect(screen.getByLabelText("Loading 3D Spatial IDE")).toBeInTheDocument();
+    expect(screen.queryByTestId("lazy-about-body")).toBeNull();
+
+    act(() => {
+      revealPortfolioSection("skills");
+    });
+    expect(screen.queryByTestId("lazy-about-body")).toBeNull();
+
+    act(() => {
+      revealPortfolioSection("about");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("lazy-about-body")).toBeInTheDocument();
+    });
+  });
+
+  it("switches dark and light themes cleanly and updates IDE header toggle", async () => {
+    localStorage.clear();
+    expect(initTheme()).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+    render(
+      <IdeHeaderPanel
+        activeFile="about"
+        openTabs={["about"]}
+        terminalOpen={false}
+        onOpenFile={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleTerminal={vi.fn()}
+        onSearchClick={vi.fn()}
+      />,
+    );
+
+    const toggleBtn = screen.getByRole("button", { name: /switch to light theme/i });
+    fireEvent.click(toggleBtn);
+    expect(getTheme()).toBe("light");
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(localStorage.getItem("portfolio-theme")).toBe("light");
+    expect(screen.getByRole("button", { name: /switch to dark theme/i })).toBeInTheDocument();
+
+    act(() => {
+      expect(toggleTheme()).toBe("dark");
+      setTheme("dark");
+    });
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 });

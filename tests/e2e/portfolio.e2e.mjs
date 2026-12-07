@@ -353,10 +353,26 @@ async function runTests() {
       await cell.hover();
       await page.locator("#about [role='tooltip']").waitFor({ state: "visible", timeout: 3000 });
 
-      // Verify Contact section Copy Email
+      // Verify Contact section Copy Email & 3D Deployment Relay interactive anchor
       await page.locator("#contact").scrollIntoViewIfNeeded();
+      await page.locator("#contact-3d-anchor").click();
       await page.getByRole("button", { name: /Copy contact@hetulmistry\.tech/i }).click();
       await page.waitForSelector("text=Copied contact@hetulmistry.tech", { timeout: 3000 });
+
+      // Verify Theme Toggle (Dark -> Light -> Dark) across Navbar, DOM, and 3D scene
+      const themeToggleBtn = page.getByRole("button", { name: /Switch to light theme/i }).first();
+      await themeToggleBtn.click();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.classList.contains("light")),
+        true,
+        "Light theme class applied",
+      );
+      await page.getByRole("button", { name: /Switch to dark theme/i }).first().click();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.classList.contains("dark")),
+        true,
+        "Dark theme class restored",
+      );
 
       assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join("; ")}`);
       assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join("; ")}`);
