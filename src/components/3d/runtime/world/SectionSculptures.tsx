@@ -242,7 +242,7 @@ function SkillsSculpture({
           <mesh material={materials.glassPanel}>
             <boxGeometry args={[0.46, 0.025, 0.34]} />
           </mesh>
-          <lineSegments geometry={plateEdgesGeo} material={materials.subtleWire} />
+          <lineSegments geometry={plateEdgesGeo} material={materials.brightWire} />
           <mesh position={[0, 0.015, 0.172]} material={layerColors[idx]}>
             <boxGeometry args={[0.38, 0.008, 0.008]} />
           </mesh>
@@ -267,6 +267,22 @@ function ContactSculpture({
   const beaconRef = useRef<THREE.Mesh>(null);
   const hoverLerpRef = useRef(0);
 
+  const pillarEdgesGeo = useMemo(
+    () => new THREE.EdgesGeometry(new THREE.BoxGeometry(0.064, 0.25, 0.095), 15),
+    [],
+  );
+  const bridgeEdgesGeo = useMemo(
+    () => new THREE.EdgesGeometry(new THREE.BoxGeometry(0.14, 0.044, 0.05), 15),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      pillarEdgesGeo.dispose();
+      bridgeEdgesGeo.dispose();
+    };
+  }, [bridgeEdgesGeo, pillarEdgesGeo]);
+
   useFrame((state, delta) => {
     if (!groupRef.current) return;
     const anchor = store.getSectionAnchor("contact");
@@ -289,42 +305,57 @@ function ContactSculpture({
     const pulseBoost = pulseAge < 1.2 ? Math.sin((pulseAge / 1.2) * Math.PI) : 0;
 
     groupRef.current.position.set(
-      anchor.x + (reducedMotion ? 0 : pointer.x * 0.045),
-      anchor.y + (reducedMotion ? 0 : -pointer.y * 0.03),
-      0.08 + h * 0.14,
+      anchor.x + (reducedMotion ? 0 : pointer.x * 0.034),
+      anchor.y + 0.018 + (reducedMotion ? 0 : -pointer.y * 0.022),
+      0.08 + h * 0.12,
     );
     groupRef.current.rotation.y =
-      (reducedMotion ? 0.2 : t * 0.26 + pointer.x * 0.35) + h * 0.35;
+      (reducedMotion ? 0.24 : t * 0.28 + pointer.x * 0.32) + h * 0.35;
     groupRef.current.rotation.x = reducedMotion
-      ? 0.12
-      : Math.sin(t * 0.5) * 0.1 - pointer.y * 0.22;
+      ? 0.16
+      : 0.14 + Math.sin(t * 0.5) * 0.08 - pointer.y * 0.2;
 
     if (ringRef.current) {
       ringRef.current.rotation.z = reducedMotion ? 0 : t * 0.42;
-      ringRef.current.scale.setScalar(1 + h * 0.14 + pulseBoost * 0.2);
+      ringRef.current.scale.setScalar(1 + h * 0.1 + pulseBoost * 0.14);
     }
     if (beaconRef.current) {
-      const s = 1 + Math.sin(t * 2.6) * 0.12 + h * 0.22 + pulseBoost * 0.35;
+      const s = 1 + Math.sin(t * 2.6) * 0.1 + h * 0.2 + pulseBoost * 0.3;
       beaconRef.current.scale.setScalar(s);
     }
   });
 
   return (
     <group ref={groupRef} visible={false}>
-      <mesh position={[-0.12, 0, 0]} material={materials.titanium}>
-        <boxGeometry args={[0.075, 0.38, 0.14]} />
-      </mesh>
-      <mesh position={[0.12, 0, 0]} material={materials.titanium}>
-        <boxGeometry args={[0.075, 0.38, 0.14]} />
-      </mesh>
-      <mesh material={materials.slateFrame}>
-        <boxGeometry args={[0.18, 0.055, 0.06]} />
-      </mesh>
+      <group position={[-0.09, 0, 0]}>
+        <mesh material={materials.glassPanel}>
+          <boxGeometry args={[0.064, 0.25, 0.095]} />
+        </mesh>
+        <lineSegments geometry={pillarEdgesGeo} material={materials.brightWire} />
+        <mesh material={materials.cyanEmissive}>
+          <boxGeometry args={[0.008, 0.19, 0.008]} />
+        </mesh>
+      </group>
+      <group position={[0.09, 0, 0]}>
+        <mesh material={materials.glassPanel}>
+          <boxGeometry args={[0.064, 0.25, 0.095]} />
+        </mesh>
+        <lineSegments geometry={pillarEdgesGeo} material={materials.brightWire} />
+        <mesh material={materials.cyanEmissive}>
+          <boxGeometry args={[0.008, 0.19, 0.008]} />
+        </mesh>
+      </group>
+      <group>
+        <mesh material={materials.glassPanel}>
+          <boxGeometry args={[0.14, 0.044, 0.05]} />
+        </mesh>
+        <lineSegments geometry={bridgeEdgesGeo} material={materials.brightWire} />
+      </group>
       <mesh ref={beaconRef} material={materials.cyanEmissive}>
-        <octahedronGeometry args={[0.055, 0]} />
+        <octahedronGeometry args={[0.044, 0]} />
       </mesh>
-      <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0, 0]} material={materials.greenEmissive}>
-        <torusGeometry args={[0.31, 0.007, 8, 48]} />
+      <mesh ref={ringRef} rotation={[Math.PI / 2.7, 0.06, 0]} material={materials.greenEmissive}>
+        <torusGeometry args={[0.18, 0.0068, 10, 48]} />
       </mesh>
     </group>
   );

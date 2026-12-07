@@ -2,11 +2,18 @@ import { memo, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
+import { MotionProvider } from "@/lib/motion";
 import { Section3DAnchor } from "@/components/ui/section-3d-anchor";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { portfolioData } from "@/data/portfolioData";
 
-const Contact = memo(function Contact({ embedded = false }: { embedded?: boolean }) {
+const Contact = memo(function Contact({
+  embedded = false,
+  asSection = true,
+}: {
+  embedded?: boolean;
+  asSection?: boolean;
+}) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const socials = useMemo(
@@ -95,7 +102,7 @@ const Contact = memo(function Contact({ embedded = false }: { embedded?: boolean
               section="contact"
               domId="contact-3d-anchor"
               label="// DEPLOYMENT RELAY"
-              className="h-44 w-44 shrink-0 xl:flex"
+              className="h-44 w-48 shrink-0 xl:flex"
             />
           )}
         </div>
@@ -134,13 +141,17 @@ const Contact = memo(function Contact({ embedded = false }: { embedded?: boolean
     </div>
   );
 
-  if (embedded) return inner;
+  if (embedded) return <MotionProvider>{inner}</MotionProvider>;
 
-  return (
-    <>
-      <section id="contact" className="section-shell">
-        {inner}
-      </section>
+  const content = (
+    <MotionProvider>
+      {asSection ? (
+        <section id="contact" className="section-shell">
+          {inner}
+        </section>
+      ) : (
+        inner
+      )}
       <footer className="px-6 py-9">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm text-slate-500 sm:flex-row sm:items-center">
           <p>
@@ -158,8 +169,10 @@ const Contact = memo(function Contact({ embedded = false }: { embedded?: boolean
           </a>
         </div>
       </footer>
-    </>
+    </MotionProvider>
   );
+
+  return content;
 });
 
 export default Contact;

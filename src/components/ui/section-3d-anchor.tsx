@@ -81,9 +81,9 @@ export function Section3DAnchor({
         )}
         {section === "contact" && (
           <div className="flex items-center gap-3 pb-4">
-            <span className="h-12 w-3 rounded-sm border border-white/20 bg-white/10" />
-            <span className="h-3 w-3 rotate-45 rounded-xs bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.8)]" />
-            <span className="h-12 w-3 rounded-sm border border-white/20 bg-white/10" />
+            <span className="h-12 w-3 rounded-sm border border-sky-400/50 bg-transparent" />
+            <span className="h-3 w-3 rotate-45 rounded-xs border border-sky-400 bg-sky-400/30 shadow-[0_0_12px_rgba(56,189,248,0.65)]" />
+            <span className="h-12 w-3 rounded-sm border border-sky-400/50 bg-transparent" />
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { getTheme, useTheme } from "@/lib/theme";
 import { CameraRig } from "./camera/CameraRig";
 import { RuntimeEnvironment } from "./materials/RuntimeEnvironment";
 import { createRuntimeMaterialSet } from "./materials/runtimeMaterials";
@@ -86,9 +87,16 @@ export function RuntimeWorld({
   onClickPanel,
   onFirstFrame,
 }: RuntimeWorldProps) {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const firstFrameFiredRef = useRef(false);
   const pointerLightRef = useRef<THREE.PointLight>(null);
-  const materials = useMemo(() => createRuntimeMaterialSet(), []);
+  const materials = useMemo(() => createRuntimeMaterialSet(getTheme()), []);
+
+  useEffect(() => {
+    materials.applyTheme(theme);
+    store.requestRender();
+  }, [materials, store, theme]);
 
   useEffect(() => {
     return () => {
@@ -125,14 +133,28 @@ export function RuntimeWorld({
 
   return (
     <>
-      <color attach="background" args={["#08090C"]} />
+      <color attach="background" args={[isLight ? "#eef2f7" : "#08090C"]} />
 
-      <RuntimeEnvironment />
+      <RuntimeEnvironment theme={theme} />
 
-      <hemisphereLight args={["#dbeafe", "#08090C", 0.55]} />
-      <ambientLight intensity={0.42} />
-      <directionalLight position={[5, 8, 9]} intensity={1.85} color="#F8FAFC" />
-      <directionalLight position={[-6, 3, -4]} intensity={0.9} color="#7DD3FC" />
+      <hemisphereLight
+        args={[
+          isLight ? "#ffffff" : "#e2e8f0",
+          isLight ? "#94a3b8" : "#1e293b",
+          isLight ? 1.15 : 1.05,
+        ]}
+      />
+      <ambientLight intensity={isLight ? 0.95 : 0.78} />
+      <directionalLight
+        position={[4, 6, 10]}
+        intensity={isLight ? 1.85 : 2.25}
+        color="#F8FAFC"
+      />
+      <directionalLight
+        position={[-5, 2, 7]}
+        intensity={isLight ? 0.7 : 0.95}
+        color="#7DD3FC"
+      />
 
       {/* Subtle cursor-tracking specular light across brushed titanium panels */}
       <pointLight
