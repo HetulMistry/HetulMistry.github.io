@@ -97,9 +97,62 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Hetul Mistry",
-        "url": "https://hetulmistry.tech"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://hetulmistry.tech/#website",
+            "name": "Hetul Mistry",
+            "alternateName": ["Hetul Mistry Portfolio", "hetulmistry.tech"],
+            "url": "https://hetulmistry.tech/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://hetulmistry.tech/#profile",
+            "url": "https://hetulmistry.tech/",
+            "name": "Hetul Mistry - Full-Stack, Data Science, AI/ML Developer",
+            "isPartOf": { "@id": "https://hetulmistry.tech/#website" },
+            "mainEntity": {
+              "@type": "Person",
+              "name": "Hetul Mistry",
+              "url": "https://hetulmistry.tech/"
+            }
+          },
+          {
+            "@type": "ItemList",
+            "name": "Site sections",
+            "itemListElement": [
+              {
+                "@type": "SiteNavigationElement",
+                "position": 1,
+                "name": "Projects - Hetul Mistry",
+                "description": "Full-stack, AI/ML and data science projects built by Hetul Mistry.",
+                "url": "https://hetulmistry.tech/#projects"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 2,
+                "name": "About Hetul Mistry",
+                "description": "B.Tech CSE student at Silver Oak University building scalable, data-driven apps.",
+                "url": "https://hetulmistry.tech/#about"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 3,
+                "name": "Skills and Tech Stack",
+                "description": "React, TypeScript, Python, AI/ML and the tools Hetul Mistry works with.",
+                "url": "https://hetulmistry.tech/#skills"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 4,
+                "name": "Contact Hetul Mistry",
+                "description": "Get in touch for internships, freelance work or collaboration.",
+                "url": "https://hetulmistry.tech/#contact"
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>
