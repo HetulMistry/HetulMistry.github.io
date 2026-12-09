@@ -354,6 +354,24 @@ export const IdeTerminal = memo(function IdeTerminal({
     }
   }, [externalCommand, executeCommand]);
 
+  // Lets other IDE panels (e.g. the project view) run a command here.
+  const executeRef = useRef(executeCommand);
+  const isOpenRef = useRef(isOpen);
+  useEffect(() => {
+    executeRef.current = executeCommand;
+    isOpenRef.current = isOpen;
+  });
+  useEffect(() => {
+    const onRun = (e: Event) => {
+      const command = (e as CustomEvent<{ command?: string }>).detail?.command;
+      if (!command) return;
+      if (!isOpenRef.current) onToggleOpen();
+      window.setTimeout(() => executeRef.current(command), 0);
+    };
+    window.addEventListener("ide:terminal-command", onRun);
+    return () => window.removeEventListener("ide:terminal-command", onRun);
+  }, [onToggleOpen]);
+
   useEffect(() => {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop =

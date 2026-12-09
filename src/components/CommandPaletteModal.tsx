@@ -8,6 +8,7 @@ import {
   FolderGit2,
   Mail,
   Moon,
+  Palette,
   Sun,
   Terminal as TerminalIcon,
   User,
@@ -15,7 +16,7 @@ import {
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import type { WorkspaceFileId } from "@/components/IdeTerminal";
 import { portfolioData } from "@/data/portfolioData";
-import { toggleTheme, useTheme } from "@/lib/theme";
+import { setThemePanelOpen, toggleThemeAnimated, useTheme } from "@/lib/theme";
 import {
   CommandDialog,
   CommandEmpty,
@@ -249,7 +250,7 @@ export default function CommandPaletteModal({
         <CommandSeparator />
 
         <CommandGroup heading="Appearance">
-          <CommandItem onSelect={() => run(toggleTheme)}>
+          <CommandItem onSelect={() => run(() => toggleThemeAnimated())}>
             {isLight ? (
               <Moon className="text-sky-600!" />
             ) : (
@@ -259,6 +260,11 @@ export default function CommandPaletteModal({
               {isLight ? "Switch to Dark Theme" : "Switch to Light Theme"}
             </span>
             <CommandShortcut>{isLight ? "dark" : "light"}</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => setThemePanelOpen(true))}>
+            <Palette className="text-sky-400!" />
+            <span>Customize Theme…</span>
+            <CommandShortcut>theme.json</CommandShortcut>
           </CommandItem>
         </CommandGroup>
 

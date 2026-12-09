@@ -386,7 +386,7 @@ html.light .surface-card:hover {
 }
 
 html.light .section-kicker {
-  color: #0284c7;
+  color: var(--theme-accent-ink, #0284c7);
 }
 
 html.light .section-heading h2 {
@@ -450,7 +450,7 @@ html.light .text-slate-600 {
 
 html.light .text-sky-300,
 html.light .text-sky-400 {
-  color: #0284c7;
+  color: var(--theme-accent-ink, #0284c7);
 }
 
 html.light .text-emerald-300,
@@ -510,7 +510,7 @@ html.light .group:hover .group-hover\:text-slate-200 {
 
 html.light .hover\:text-sky-300:hover,
 html.light .group:hover .group-hover\:text-sky-300 {
-  color: #0284c7;
+  color: var(--theme-accent-ink, #0284c7);
 }
 
 html.light .bg-dark-950\/95,
@@ -586,6 +586,93 @@ html.light [data-level="3"] {
 html.light [data-level="4"] {
   fill: #15803d;
 }
+/* ==========================================================================
+   Theme switching: view-transition wipe, terminal toast, custom themes
+   ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+  transform-origin: center;
+}
+
+/* Cinematic overlay is live-rendered above both roots */
+::view-transition-group(theme-fx),
+::view-transition-new(theme-fx) {
+  animation: none;
+}
+
+::view-transition-old(theme-fx) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@keyframes theme-type {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes theme-check {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Custom palette: variables are set on <html> by src/lib/theme.ts */
+html[data-custom] body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--theme-glow), transparent 70%),
+    linear-gradient(180deg, var(--theme-bg) 0%, var(--theme-bg-2) 48%, var(--theme-bg) 100%),
+    var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+html[data-custom] ::selection {
+  background: var(--theme-glow);
+}
+
+html[data-custom] ::-webkit-scrollbar-track {
+  background: var(--theme-bg);
+}
+
+html[data-custom] .surface-card {
+  background: linear-gradient(180deg,
+      color-mix(in srgb, var(--theme-panel) 70%, var(--theme-bg-2)) 0%,
+      var(--theme-panel) 100%);
+}
+
+html[data-custom].light .surface-card {
+  background: linear-gradient(180deg, var(--theme-panel) 0%, var(--theme-bg-2) 100%);
+}
+
+html[data-custom].dark .bg-dark-950\/95,
+html[data-custom].dark .bg-dark-950\/98,
+html[data-custom].dark .bg-dark-900\/92,
+html[data-custom].dark .bg-dark-900\/95,
+html[data-custom].dark .bg-\[\#0a0e16\]\/98,
+html[data-custom].dark .bg-\[\#0b0f17\]\/98,
+html[data-custom].dark .bg-\[\#0b0f17\]\/90,
+html[data-custom].dark .bg-\[\#0d121d\],
+html[data-custom].dark .bg-\[\#080b11\]\/98,
+html[data-custom].dark .bg-\[\#080b11\]\/85,
+html[data-custom].dark .bg-\[\#07090f\]\/90 {
+  background-color: color-mix(in srgb, var(--theme-panel) 96%, transparent);
+}
+
+html[data-custom].light .bg-\[\#0b0f17\]\/98,
+html[data-custom].light [data-slot="dialog-content"],
+html[data-custom].light [data-slot="command"] {
+  background: var(--theme-panel);
+}
+
 /* ==========================================================================
    CSS 3D scenes for phones & tablets (no WebGL canvas below lg)
    ========================================================================== */

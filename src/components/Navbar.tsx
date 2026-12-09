@@ -1,4 +1,4 @@
-import { ArrowDownRight, Copy, Menu, Moon, Search, Sun, Terminal, X } from "lucide-react";
+import { ArrowDownRight, Copy, Menu, Search, Terminal, X } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { memo, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
@@ -12,7 +12,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { revealPortfolioSection } from "@/lib/section-reveal";
-import { toggleTheme, useTheme } from "@/lib/theme";
+import { ThemeControls } from "@/components/ThemeSwitcher";
 import { portfolioData } from "@/data/portfolioData";
 
 const navLinks = [
@@ -35,7 +35,6 @@ const Navbar = memo(function Navbar({
   onSearchClick,
   onToggleTerminal,
 }: NavbarProps) {
-  const { isLight } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
 
@@ -258,36 +257,11 @@ const Navbar = memo(function Navbar({
             </kbd>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            aria-pressed={isLight}
-            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            className="ml-1.5 flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/4 text-slate-300 transition hover:border-sky-400/35 hover:bg-white/8 hover:text-white"
-          >
-            {isLight ? (
-              <Moon size={15} className="text-sky-600" />
-            ) : (
-              <Sun size={15} className="text-amber-300" />
-            )}
-          </button>
+          <ThemeControls size="md" className="ml-1.5" />
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            aria-pressed={isLight}
-            className="rounded-md border border-white/10 bg-white/4 p-2 text-white"
-          >
-            {isLight ? (
-              <Moon size={19} className="text-sky-600" />
-            ) : (
-              <Sun size={19} className="text-amber-300" />
-            )}
-          </button>
+          <ThemeControls size="lg" />
           <button
             onClick={() => onMobileOpenChange(!mobileOpen)}
             className="rounded-md border border-white/10 bg-white/4 p-2 text-white"

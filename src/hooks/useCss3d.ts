@@ -149,3 +149,64 @@ export function useInViewport(
 
   return inView;
 }
+
+type OrientationCtor = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
+/**
+ * Lets a phone's gyroscope orbit a CSS 3D stage: tilting the device writes
+ * `--drag-rx` / `--drag-ry` (ignored while a finger is dragging). iOS needs a
+ * permission prompt, requested on the first touch of the stage.
+ */
+export function useDeviceTilt(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  { maxRotateX = 14, maxRotateY = 22 } = {},
+) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !active || typeof window === "undefined") return;
+    if (!("DeviceOrientationEvent" in window)) return;
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+
+    let baseline: { beta: number; gamma: number } | null = null;
+    let frame = 0;
+    let listening = false;
+
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null || el.dataset.dragging === "true") return;
+      baseline ??= { beta: e.beta, gamma: e.gamma };
+      const rx = clamp(-(e.beta - baseline.beta) * 0.5, -maxRotateX, maxRotateX);
+      const ry = clamp((e.gamma - baseline.gamma) * 0.7, -maxRotateY, maxRotateY);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        el.style.setProperty("--drag-rx", `${rx.toFixed(2)}deg`);
+        el.style.setProperty("--drag-ry", `${ry.toFixed(2)}deg`);
+      });
+    };
+    const listen = () => {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("deviceorientation", onOrient);
+    };
+
+    const Ctor = window.DeviceOrientationEvent as OrientationCtor;
+    const onFirstTouch = () => {
+      Ctor.requestPermission?.()
+        .then((r) => r === "granted" && listen())
+        .catch(() => {});
+    };
+    if (typeof Ctor.requestPermission === "function") {
+      el.addEventListener("pointerdown", onFirstTouch, { once: true });
+    } else {
+      listen();
+    }
+    return () => {
+      el.removeEventListener("pointerdown", onFirstTouch);
+      window.removeEventListener("deviceorientation", onOrient);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref, active, maxRotateX, maxRotateY]);
+}

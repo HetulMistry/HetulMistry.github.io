@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import {
+  useDeviceTilt,
   useDragOrbit,
   useInViewport,
   usePrefersReducedMotion,
@@ -42,6 +43,7 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
   const orbit = useDragOrbit({ onTap: onActivate });
   const reducedMotion = usePrefersReducedMotion();
   const inView = useInViewport(stageRef);
+  useDeviceTilt(stageRef, inView && !reducedMotion);
 
   // Scroll-linked assembly: exploded low in the viewport, joined near the top.
   useEffect(() => {
@@ -176,8 +178,8 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
 
       <p className="mt-1 font-mono text-[11px] text-slate-400">
         {onActivate
-          ? "Drag to orbit · tap to open the IDE workspace"
-          : "Drag to orbit the workspace"}
+          ? "Drag or tilt your phone · tap to open the IDE"
+          : "Drag or tilt your phone to orbit"}
       </p>
     </div>
   );

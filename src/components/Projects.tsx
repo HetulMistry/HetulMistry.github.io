@@ -90,9 +90,11 @@ function isSelfEmbedDemo(demoUrl?: string): boolean {
 function EmbeddedPreview({
   project,
   deferPreview = false,
+  large = false,
 }: {
   project: Project;
   deferPreview?: boolean;
+  large?: boolean;
 }) {
   const [iframeKey, setIframeKey] = useState(0);
   const [manualOpen, setManualOpen] = useState(false);
@@ -173,7 +175,13 @@ function EmbeddedPreview({
         )}
       </div>
 
-      <div className="aspect-16/9 max-h-[260px] w-full bg-[#090d16]">
+      <div
+        className={`w-full bg-[#090d16] ${
+          large
+            ? "aspect-16/10 max-h-[72vh] min-h-[340px]"
+            : "aspect-16/9 max-h-[260px]"
+        }`}
+      >
         {canRenderIframe ? (
           <iframe
             key={iframeKey}
@@ -318,11 +326,14 @@ export const ProjectDetails = memo(function ProjectDetails({
   commits,
   isLoading,
   deferPreview = false,
+  ideMode = false,
 }: {
   project: Project;
   commits: ActivityCommit[];
   isLoading: boolean;
   deferPreview?: boolean;
+  /** IDE workspace: larger preview, commit history lives in the terminal. */
+  ideMode?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<"preview" | "architecture">(
     "preview",
@@ -403,7 +414,11 @@ export const ProjectDetails = memo(function ProjectDetails({
 
         <div className="my-5">
           {activeTab === "preview" ? (
-            <EmbeddedPreview project={project} deferPreview={deferPreview} />
+            <EmbeddedPreview
+              project={project}
+              deferPreview={deferPreview}
+              large={ideMode}
+            />
           ) : (
             <div className="rounded-lg border border-white/10 bg-dark-950/50 p-5">
               <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
@@ -428,12 +443,32 @@ export const ProjectDetails = memo(function ProjectDetails({
           ))}
         </div>
 
-        <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">
-          <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
-            $ git log --oneline -n 3
-          </p>
-          <CommitLog commits={commits} isLoading={isLoading} />
-        </div>
+        {ideMode ? (
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("ide:terminal-command", {
+                  detail: { command: `git log ${project.id}` },
+                }),
+              )
+            }
+            className="mt-5 inline-flex items-center gap-2 rounded-md border border-white/8 bg-dark-950/60 px-3 py-2 font-mono text-xs text-slate-400 transition hover:border-sky-400/35 hover:text-sky-300"
+          >
+            <GitCommitHorizontal size={13} />
+            <span>
+              <span className="text-emerald-400">$</span> git log {project.id}
+            </span>
+            <span className="text-slate-600">· view commits in terminal</span>
+          </button>
+        ) : (
+          <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">
+            <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
+              $ git log --oneline -n 3
+            </p>
+            <CommitLog commits={commits} isLoading={isLoading} />
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-3">
           {project.status === "live" && project.demo && (

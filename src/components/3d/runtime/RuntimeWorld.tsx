@@ -87,7 +87,7 @@ export function RuntimeWorld({
   onClickPanel,
   onFirstFrame,
 }: RuntimeWorldProps) {
-  const { theme } = useTheme();
+  const { theme, customTheme } = useTheme();
   const isLight = theme === "light";
   const firstFrameFiredRef = useRef(false);
   const pointerLightRef = useRef<THREE.PointLight>(null);
@@ -96,7 +96,7 @@ export function RuntimeWorld({
   useEffect(() => {
     materials.applyTheme(theme);
     store.requestRender();
-  }, [materials, store, theme]);
+  }, [materials, store, theme, customTheme]);
 
   useEffect(() => {
     return () => {
@@ -133,7 +133,7 @@ export function RuntimeWorld({
 
   return (
     <>
-      <color attach="background" args={[isLight ? "#eef2f7" : "#08090C"]} />
+      <color attach="background" args={[customTheme?.bg ?? (isLight ? "#eef2f7" : "#08090C")]} />
 
       <RuntimeEnvironment theme={theme} />
 

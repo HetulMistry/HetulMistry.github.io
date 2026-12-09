@@ -1,6 +1,6 @@
 import { useRef, type ComponentType, type CSSProperties } from "react";
 import type { SectionSculptureId } from "@/components/3d/runtime/runtimeStore";
-import { useDragOrbit, useInViewport } from "@/hooks/useCss3d";
+import { useDeviceTilt, useDragOrbit, useInViewport } from "@/hooks/useCss3d";
 
 interface SectionEmblemProps {
   section: SectionSculptureId;
@@ -141,6 +141,7 @@ export function SectionEmblem({
   const stageRef = useRef<HTMLDivElement>(null);
   const inView = useInViewport(stageRef);
   const orbit = useDragOrbit({ maxRotateX: 24, maxRotateY: 60 });
+  useDeviceTilt(stageRef, inView);
   const Sculpture = SCULPTURES[section];
 
   return (

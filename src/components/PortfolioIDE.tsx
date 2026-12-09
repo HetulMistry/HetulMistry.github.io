@@ -1,23 +1,24 @@
-import { lazy, memo, Suspense, useCallback, useMemo } from "react";
-import { m } from "framer-motion";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { MotionProvider } from "@/lib/motion";
 import { IdeBufferSkeleton } from "@/components/ui/skeletons";
 import {
   Copy,
   Cpu,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FileJson,
   FileText,
   FolderOpen,
+  FolderTree,
   GitBranch,
   Mail,
-  Moon,
   Search,
-  Sun,
   Terminal as TerminalIcon,
   X,
 } from "lucide-react";
-import { toggleTheme, useTheme } from "@/lib/theme";
+import { ThemeControls } from "@/components/ThemeSwitcher";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -154,7 +155,6 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
   showTabs?: boolean;
 }) {
   const activeMeta = getWorkspaceFileMeta(activeFile);
-  const { isLight } = useTheme();
 
   return (
     <div className="flex h-full w-full flex-col bg-[#0a0e16]/98">
@@ -204,20 +204,7 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
             <span>Terminal</span>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            aria-pressed={isLight}
-            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/4 text-slate-300 transition hover:border-sky-400/35 hover:text-white"
-          >
-            {isLight ? (
-              <Moon size={12} className="text-sky-600" />
-            ) : (
-              <Sun size={12} className="text-amber-300" />
-            )}
-          </button>
+          <ThemeControls size="sm" />
         </div>
       </div>
 
@@ -461,6 +448,7 @@ export const IdeEditorPanel = memo(function IdeEditorPanel({
             commits={activityData[activeProject.id] ?? []}
             isLoading={isLoading}
             deferPreview={deferPreview}
+            ideMode
           />
         )}
       </Suspense>
@@ -503,11 +491,214 @@ export const IdeStatusPanel = memo(function IdeStatusPanel({
   );
 });
 
+
+function useIsPhone() {
+  const [phone, setPhone] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+/**
+ * Phone-native IDE: swipe the editor to flip between files, a thumb-reach dock
+ * for files / prev / next / terminal, and the explorer as a bottom sheet.
+ */
+function PocketIDE(props: PortfolioIDEProps & {
+  files: WorkspaceFileId[];
+  activityData: Record<string, ActivityCommit[]>;
+  isLoading: boolean;
+}) {
+  const { files, activeFile, onOpenFile } = props;
+  const index = Math.max(0, files.indexOf(activeFile));
+  const [sheet, setSheet] = useState(false);
+  const [dir, setDir] = useState(1);
+  const railRef = useRef<HTMLDivElement>(null);
+  const meta = getWorkspaceFileMeta(activeFile);
+
+  const go = useCallback(
+    (next: number) => {
+      const n = (next + files.length) % files.length;
+      setDir(next >= index ? 1 : -1);
+      onOpenFile(files[n]);
+    },
+    [files, index, onOpenFile],
+  );
+
+  useEffect(() => {
+    const el = railRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
+    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [activeFile]);
+
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (Math.abs(info.offset.x) < 70 && Math.abs(info.velocity.x) < 450) return;
+    go(index + (info.offset.x < 0 ? 1 : -1));
+  };
+
+  return (
+    <div className="surface-card relative overflow-visible rounded-2xl border border-white/12 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)]">
+      {/* Compact title bar */}
+      <div className="flex h-11 items-center justify-between gap-2 rounded-t-2xl border-b border-white/8 bg-[#0a0e16] px-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex shrink-0 gap-1" aria-hidden>
+            <span className="h-2 w-2 rounded-full bg-[#ff5f57]/85" />
+            <span className="h-2 w-2 rounded-full bg-[#ffbd2e]/85" />
+            <span className="h-2 w-2 rounded-full bg-[#28c840]/85" />
+          </span>
+          <span className="truncate font-mono text-[11px] text-slate-400">
+            ~/{portfolioData.personal.githubUsername} / <span className="text-slate-200">{meta.label}</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={props.onSearchClick}
+          aria-label="Search files and commands"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/4 text-sky-400"
+        >
+          <Search size={14} />
+        </button>
+      </div>
+
+      {/* Single file rail with progress */}
+      <div className="relative border-b border-white/8 bg-[#080c13]">
+        <div ref={railRef} className="scrollbar-none flex items-center gap-1.5 overflow-x-auto px-3 py-2">
+          {files.map((id) => {
+            const active = id === activeFile;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={active}
+                onClick={() => { setDir(files.indexOf(id) > index ? 1 : -1); onOpenFile(id); }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition ${
+                  active
+                    ? "border-sky-400/50 bg-sky-400/15 text-white"
+                    : "border-white/8 bg-white/3 text-slate-400"
+                }`}
+              >
+                <WorkspaceFileIcon fileId={id} />
+                {getWorkspaceFileMeta(id).label}
+              </button>
+            );
+          })}
+        </div>
+        <span
+          aria-hidden
+          className="absolute bottom-0 left-0 h-px bg-sky-400 transition-all duration-300"
+          style={{ width: `${((index + 1) / files.length) * 100}%` }}
+        />
+      </div>
+
+      {/* Swipeable editor */}
+      <div className="relative min-h-[460px] overflow-hidden bg-[#0b0f17]">
+        <AnimatePresence initial={false} mode="popLayout" custom={dir}>
+          <m.div
+            key={activeFile}
+            custom={dir}
+            initial={{ opacity: 0, x: dir * 48 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: dir * -48 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            drag="x"
+            dragDirectionLock
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.18}
+            onDragEnd={onDragEnd}
+            style={{ touchAction: "pan-y" }}
+          >
+            <IdeEditorPanel
+              activeFile={activeFile}
+              activityData={props.activityData}
+              isLoading={props.isLoading}
+              deferPreview
+            />
+          </m.div>
+        </AnimatePresence>
+      </div>
+
+      <IdeTerminal
+        isOpen={props.terminalOpen}
+        onToggleOpen={props.onToggleTerminal}
+        activeFile={activeFile}
+        onOpenFile={onOpenFile}
+        activityData={props.activityData}
+        externalCommand={props.externalCommand}
+        onScrollTop={props.onScrollTop}
+      />
+
+      {/* Thumb dock */}
+      <div className="sticky bottom-3 z-30 mx-auto -mb-5 mt-3 flex w-fit items-center gap-1 rounded-full border border-white/12 bg-[#0a0e16]/92 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
+        <button type="button" onClick={() => setSheet(true)} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] text-slate-200 active:bg-white/10">
+          <FolderTree size={15} className="text-sky-400" /> Files
+        </button>
+        <span className="h-5 w-px bg-white/10" aria-hidden />
+        <button type="button" aria-label="Previous file" onClick={() => go(index - 1)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-300 active:bg-white/10">
+          <ChevronLeft size={18} />
+        </button>
+        <span className="min-w-[2.75rem] text-center font-mono text-[11px] tabular-nums text-slate-400">
+          {index + 1}/{files.length}
+        </span>
+        <button type="button" aria-label="Next file" onClick={() => go(index + 1)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-300 active:bg-white/10">
+          <ChevronRight size={18} />
+        </button>
+        <span className="h-5 w-px bg-white/10" aria-hidden />
+        <button
+          type="button"
+          aria-pressed={props.terminalOpen}
+          aria-label="Toggle terminal"
+          onClick={props.onToggleTerminal}
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-full ${props.terminalOpen ? "bg-sky-400/15 text-sky-300" : "text-slate-300 active:bg-white/10"}`}
+        >
+          <TerminalIcon size={16} />
+        </button>
+      </div>
+
+      {/* Explorer bottom sheet */}
+      <AnimatePresence>
+        {sheet && (
+          <>
+            <m.button
+              type="button"
+              aria-label="Close file explorer"
+              className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px]"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setSheet(false)}
+            />
+            <m.div
+              role="dialog"
+              aria-label="Workspace files"
+              className="fixed inset-x-0 bottom-0 z-[61] flex max-h-[72svh] flex-col overflow-hidden rounded-t-2xl border-t border-white/12 bg-[#080b11]"
+              initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 32, stiffness: 340 }}
+              drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
+              onDragEnd={(_, i) => i.offset.y > 90 && setSheet(false)}
+            >
+              <div className="flex justify-center py-2.5"><span className="h-1 w-10 rounded-full bg-white/20" /></div>
+              <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+                <IdeExplorerPanel
+                  activeFile={activeFile}
+                  onOpenFile={(id) => { setDir(files.indexOf(id) > index ? 1 : -1); onOpenFile(id); setSheet(false); }}
+                />
+              </div>
+            </m.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 /**
  * Full-page fallback IDE showcase for mobile, reduced-motion, or WebGL-unavailable contexts.
  */
 export default function PortfolioIDE(props: PortfolioIDEProps) {
   const { data: activityData, isLoading } = useActivityData();
+  const isPhone = useIsPhone();
   const mobileFiles: WorkspaceFileId[] = useMemo(
     () => [
       ...allProjects.map((p) => `project:${p.id}` as WorkspaceFileId),
@@ -540,6 +731,14 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
           <p>{portfolioData.projectsSection.description}</p>
         </m.div>
 
+        {isPhone ? (
+          <PocketIDE
+            {...props}
+            files={mobileFiles}
+            activityData={activityData}
+            isLoading={isLoading}
+          />
+        ) : (
         <div className="surface-card flex flex-col overflow-hidden rounded-xl border border-white/12 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)]">
           <IdeHeaderPanel
             activeFile={props.activeFile}
@@ -550,28 +749,6 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             onToggleTerminal={props.onToggleTerminal}
             onSearchClick={props.onSearchClick}
           />
-
-          <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto border-b border-white/8 bg-[#080c13] px-3 py-2 md:hidden">
-            {mobileFiles.map((id) => {
-              const meta = getWorkspaceFileMeta(id);
-              const active = id === props.activeFile;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => props.onOpenFile(id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] transition ${
-                    active
-                      ? "border-sky-400/45 bg-sky-400/12 text-white"
-                      : "border-white/8 bg-white/3 text-slate-400"
-                  }`}
-                >
-                  <WorkspaceFileIcon fileId={id} />
-                  <span>{meta.label}</span>
-                </button>
-              );
-            })}
-          </div>
 
           <div className="flex min-h-[600px] flex-1">
             <div className="hidden w-60 shrink-0 md:block">
@@ -609,8 +786,9 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             />
           </div>
         </div>
+        )}
 
-        <div className="mt-8">
+        <div className="mt-12 md:mt-8">
           <a
             href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
             target="_blank"
