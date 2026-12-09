@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { getPerfTier } from "@/lib/perfTier";
 import {
   Component,
   Suspense,
@@ -369,7 +370,7 @@ export default function RuntimeCanvas({
       >
         <Suspense fallback={null}>
           <Canvas
-            dpr={[1, 1.5]}
+            dpr={getPerfTier() === "high" ? [1, 1.5] : [1, 1]}
             frameloop={tabVisible ? "demand" : "never"}
             camera={{
               position: [-2.65, 0.32, 7.45],
@@ -378,9 +379,9 @@ export default function RuntimeCanvas({
               far: 40,
             }}
             gl={{
-              antialias: true,
+              antialias: getPerfTier() === "high",
               alpha: false,
-              powerPreference: "high-performance",
+              powerPreference: getPerfTier() === "high" ? "high-performance" : "default",
               toneMapping: THREE.ACESFilmicToneMapping,
               toneMappingExposure: 1.06,
             }}

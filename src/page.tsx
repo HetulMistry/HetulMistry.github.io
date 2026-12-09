@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { getPerfTier } from "@/lib/perfTier";
 import { useLocation } from "react-router-dom";
 import {
   ArrowUp,
@@ -225,7 +226,11 @@ export default function Portfolio() {
 
       setReducedMotion(motionQuery.matches);
       setCanRenderRuntime(
-        !compactQuery.matches && !motionQuery.matches && !isLowData && !isFramed,
+        !compactQuery.matches &&
+          !motionQuery.matches &&
+          !isLowData &&
+          !isFramed &&
+          getPerfTier() !== "low",
       );
     };
 

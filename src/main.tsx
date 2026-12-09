@@ -5,7 +5,9 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import "@/index.css";
 import App from "@/App.tsx";
 import { initTheme } from "@/lib/theme";
+import { applyPerfTierClass } from "@/lib/perfTier";
 
+applyPerfTierClass();
 initTheme();
 
 const enableVercelTelemetry =
