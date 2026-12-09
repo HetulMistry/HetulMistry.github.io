@@ -1,9 +1,11 @@
 /**
  * Cinematic theme switch: a slanted "git diff" beam sweeps across the screen.
  * Behind it the new theme is revealed (green `+` lines); ahead of it the old
- * theme is still pushed back, blurred and dimmed (red `-` lines). Letterbox bars
- * slide in with a build subtitle. Built on the View Transitions API.
+ * theme is still dimmed (red `-` lines). Full-bleed, no bars or cropping.
+ * Built on the View Transitions API.
  */
+
+import { fxMs } from "@/lib/themeSpeed";
 
 export interface CinemaSide {
   mode: "dark" | "light";
@@ -12,8 +14,8 @@ export interface CinemaSide {
   accent: string;
 }
 
-const DURATION = 1000;
-const DELAY = 140;
+const BASE_DURATION = 1000;
+const BASE_DELAY = 140;
 const SKEW_DEG = 12;
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
@@ -51,6 +53,8 @@ export function playThemeCinema(
   const doc = document as Document & {
     startViewTransition: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
   };
+  const DURATION = fxMs(BASE_DURATION);
+  const DELAY = fxMs(BASE_DELAY);
   if (running) {
     mutate();
     return;
@@ -141,34 +145,7 @@ export function playThemeCinema(
   };
   beam.append(column(to, "+", true), column(from, "-", false));
 
-  // Letterbox bars + subtitle.
-  const barH = "9vh";
-  const barBase: Partial<CSSStyleDeclaration> = {
-    position: "absolute",
-    left: "0",
-    width: "100%",
-    height: barH,
-    background: "#000",
-    transform: "scaleY(0)",
-  };
-  const top = el({ ...barBase, top: "0", transformOrigin: "top" });
-  const bottom = el({ ...barBase, bottom: "0", transformOrigin: "bottom" });
-  const sub = el(
-    {
-      position: "absolute",
-      left: "0",
-      width: "100%",
-      bottom: `calc(${barH} / 2 - 8px)`,
-      textAlign: "center",
-      font: "600 12px/16px 'JetBrains Mono', ui-monospace, monospace",
-      letterSpacing: "0.32em",
-      textTransform: "uppercase",
-      color: accent,
-      opacity: "0",
-    },
-    `▶ compiling ${to.name} · ${to.mode} mode`,
-  );
-  fx.append(beam, top, bottom, sub);
+  fx.append(beam);
 
   /* ----------------------------------- transition --------------------------------- */
   const transition = doc.startViewTransition(() => {
@@ -188,13 +165,10 @@ export function playThemeCinema(
       const root = document.documentElement;
       // New theme revealed behind the beam.
       root.animate({ clipPath: [poly(p0), poly(p1)] }, { ...opts(), pseudoElement: "::view-transition-new(root)" });
-      // Old theme gets pushed back as the beam approaches.
+      // Old theme dims slightly as the beam approaches (no zoom, blur or cropping).
       root.animate(
-        {
-          transform: ["scale(1)", "scale(1.045)"],
-          filter: ["blur(0px) brightness(1)", "blur(6px) brightness(0.55)"],
-        },
-        { ...opts(), pseudoElement: "::view-transition-old(root)" },
+        { filter: ["brightness(1)", "brightness(0.8)"] },
+        { ...opts(), easing: "ease-in", pseudoElement: "::view-transition-old(root)" },
       );
       beam.animate(
         {
@@ -204,15 +178,6 @@ export function playThemeCinema(
           ],
         },
         opts(),
-      );
-      const barFrames = { transform: ["scaleY(0)", "scaleY(1)", "scaleY(1)", "scaleY(0)"], offset: [0, 0.16, 0.84, 1] };
-      const total = DURATION + DELAY + 220;
-      for (const bar of [top, bottom]) {
-        bar.animate(barFrames, { duration: total, easing: "ease-in-out", fill: "both" });
-      }
-      sub.animate(
-        { opacity: [0, 1, 1, 0], offset: [0, 0.22, 0.78, 1] },
-        { duration: total, easing: "linear", fill: "both" },
       );
     })
     .catch(() => {

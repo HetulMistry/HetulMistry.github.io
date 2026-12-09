@@ -9,8 +9,9 @@
  * multi-rect clip-path, everything else is a live overlay.
  */
 import type { CinemaSide } from "@/lib/themeCinema";
+import { fxMs } from "@/lib/themeSpeed";
 
-const TOTAL = 1500; // ms for the whole effect (including the verdict hold)
+const BASE_TOTAL = 1500; // ms for the whole effect (including the verdict hold)
 const ACTIVE = 0.8; // fraction of TOTAL spent weaving; the rest holds the verdict
 const SAMPLES = 54;
 
@@ -35,12 +36,13 @@ export function playThemeMerge(mutate: () => void, from: CinemaSide, to: CinemaS
     return;
   }
   running = true;
+  const TOTAL = fxMs(BASE_TOTAL);
 
   const W = window.innerWidth;
   const H = window.innerHeight;
   const N = Math.max(8, Math.round(H / 46));
   const rowH = H / N;
-  const dur = 0.4; // each strip's share of the active window
+  const dur = 0.55; // each strip's share of the active window
   const stagger = (1 - dur) / (N - 1);
   const accent = to.accent;
 
@@ -147,11 +149,10 @@ export function playThemeMerge(mutate: () => void, from: CinemaSide, to: CinemaS
       root.animate(frames, { ...opts, pseudoElement: "::view-transition-new(root)" });
       root.animate(
         {
-          transform: ["scale(1)", "scale(1.02)"],
-          filter: ["blur(0px) brightness(1)", "blur(2px) brightness(0.6)"],
+          filter: ["brightness(1)", "brightness(0.82)"],
           offset: [0, ACTIVE],
         },
-        { ...opts, pseudoElement: "::view-transition-old(root)" },
+        { ...opts, easing: "ease-in", pseudoElement: "::view-transition-old(root)" },
       );
 
       edges.forEach((wrap, i) => {
@@ -178,7 +179,7 @@ export function playThemeMerge(mutate: () => void, from: CinemaSide, to: CinemaS
           ],
           offset: [0, ACTIVE - 0.03, ACTIVE + 0.04, 0.96, 1],
         },
-        { duration: TOTAL, easing: "ease-out", fill: "both" },
+        { duration: TOTAL, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" },
       );
     })
     .catch(() => {
