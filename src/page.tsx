@@ -22,6 +22,8 @@ import type {
 import Navbar from "@/components/Navbar";
 import { portfolioData } from "@/data/portfolioData";
 import { toggleTheme, useTheme } from "@/lib/theme";
+import { resolveIdeSize, useIdeSize, useViewportSize } from "@/lib/ideSize";
+import { IdeResizeHandles } from "@/components/IdeResizeHandles";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -99,6 +101,9 @@ export default function Portfolio() {
   const paletteOpen = activeOverlay === "palette";
   const location = useLocation();
   const { isLight } = useTheme();
+  const ideSize = useIdeSize();
+  const { vw, vh } = useViewportSize();
+  const resolved = resolveIdeSize(ideSize, vw, vh);
 
   const openPalette = useCallback(() => {
     setPaletteMounted(true);
@@ -389,11 +394,20 @@ export default function Portfolio() {
                   {/* Layout slot where the 5 floating 3D IDE panels join edge-to-edge */}
                   <div
                     id="projects-ide-slot"
-                    className="w-full"
-                    style={{
-                      height: "min(640px, max(480px, calc(100vh - 260px)))",
-                    }}
+                    className="relative w-full"
+                    style={
+                      ideSize.w === null && ideSize.h === null
+                        ? { height: "min(640px, max(480px, calc(100vh - 260px)))" }
+                        : {
+                            height: resolved.h,
+                            width: resolved.w,
+                            maxWidth: "none",
+                            left: "50%",
+                            marginLeft: -resolved.w / 2,
+                          }
+                    }
                   >
+                    {runtimeReady && <IdeResizeHandles />}
                     {!runtimeReady && (
                       <div className="surface-card flex h-full w-full flex-col justify-between rounded-xl border border-white/10 p-5 opacity-60">
                         <div className="flex items-center justify-between border-b border-white/8 pb-4">

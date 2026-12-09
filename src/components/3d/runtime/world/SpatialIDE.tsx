@@ -15,6 +15,7 @@ import {
 } from "@/components/PortfolioIDE";
 import type { ActivityCommit } from "@/hooks/useActivityData";
 import { MotionProvider } from "@/lib/motion";
+import { resolveIdeSize, useIdeSize } from "@/lib/ideSize";
 import { IDE_DISTANCE_FACTOR } from "../camera/CameraPath";
 import type { RuntimeMaterialSet } from "../materials/runtimeMaterials";
 import type { RuntimeStore } from "../runtimeStore";
@@ -125,8 +126,8 @@ export const SpatialIDE = memo(function SpatialIDE({
   });
 
   // Exact pixel layout matching `#projects-ide-slot` (`max-w-7xl px-6` = 1232px max)
-  const domW = Math.min(1232, Math.max(680, size.width - 48));
-  const domH = Math.min(640, Math.max(480, size.height - 260));
+  const userSize = useIdeSize();
+  const { w: domW, h: domH } = resolveIdeSize(userSize, size.width, size.height);
   const headerH = 82;
   const statusH = 30;
   const explorerW = 244;
