@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Portfolio from "@/page";
+import { seoRoutes } from "@/data/seoRoutes";
 
 const ConsolePage = lazy(() => import("@/pages/ConsolePage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
@@ -21,6 +22,9 @@ export default function AppRouter() {
         <Suspense fallback={RouteFallback}>
           <Routes>
             <Route path="/" element={<Portfolio />} />
+            {seoRoutes.map((route) => (
+              <Route key={route.path} path={route.path} element={<Portfolio />} />
+            ))}
             <Route path="/console" element={<ConsolePage />} />
             <Route path="/404" element={<NotFoundPage />} />
             <Route path="/500" element={<ServerErrorPage />} />

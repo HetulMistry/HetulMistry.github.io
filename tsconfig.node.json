@@ -24,6 +24,7 @@
     "vite.config.ts",
     "api/_lib/console.ts",
     "api/_lib/portfolio.ts",
-    "src/data/portfolioSchema.ts"
+    "src/data/portfolioSchema.ts",
+    "src/data/seoRoutes.ts"
   ]
 }

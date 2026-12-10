@@ -83,7 +83,7 @@ export default function ServerErrorPage() {
                 Go Home
               </a>
               <a
-                href="/#contact"
+                href="/contact"
                 className="rounded border border-white/10 bg-white/4 px-2.5 py-1 text-slate-300 transition hover:text-white"
               >
                 Contact

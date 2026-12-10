@@ -14,13 +14,15 @@ import {
 import { revealPortfolioSection } from "@/lib/section-reveal";
 import { ThemeControls } from "@/components/ThemeSwitcher";
 import { portfolioData } from "@/data/portfolioData";
+import { seoRoutes } from "@/data/seoRoutes";
+import { useNavigate } from "react-router-dom";
 
-const navLinks = [
-  { label: "Projects", href: "#projects" },
-  { label: "About", href: "#about" },
-  { label: "Skills", href: "#skills" },
-  { label: "Contact", href: "#contact" },
-];
+// Real paths (not #hashes) so crawlers see each section as its own linked page.
+const navLinks = seoRoutes.map((route) => ({
+  label: route.label,
+  href: route.path,
+  id: route.sectionId,
+}));
 
 interface NavbarProps {
   mobileOpen: boolean;
@@ -38,32 +40,34 @@ const Navbar = memo(function Navbar({
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
 
+  const navigate = useNavigate();
+
   const handleNavClick = (
     event: MouseEvent<HTMLAnchorElement>,
-    href: string,
+    link: (typeof navLinks)[number],
     closeMobile = false,
   ) => {
-    const targetId = href.replace("#", "");
-    revealPortfolioSection(targetId);
-
-    if (!closeMobile) {
-      onMobileOpenChange(false);
-      return;
-    }
-
-    const element = document.getElementById(targetId);
-    if (!element) {
-      onMobileOpenChange(false);
+    // Let the browser handle new-tab / new-window clicks.
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
       return;
     }
 
     event.preventDefault();
+    revealPortfolioSection(link.id);
     onMobileOpenChange(false);
 
-    window.setTimeout(() => {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.history.replaceState(null, "", href);
-    }, 80);
+    // The portfolio page scrolls to the section whenever the route changes.
+    if (closeMobile) {
+      window.setTimeout(() => navigate(link.href), 80);
+    } else {
+      navigate(link.href);
+    }
   };
 
   useEffect(() => {
@@ -152,7 +156,13 @@ const Navbar = memo(function Navbar({
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <a
-          href="#"
+          href="/"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
+            event.preventDefault();
+            navigate("/");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
           className="group flex items-center gap-2 font-display text-lg font-semibold text-white"
         >
           <span className="font-mono text-sm text-sky-400 transition group-hover:text-sky-300">
@@ -163,13 +173,13 @@ const Navbar = memo(function Navbar({
 
         <div className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => {
-            const isActive = activeSection === link.href;
+            const isActive = activeSection === `#${link.id}`;
             return (
               <ContextMenu key={link.label}>
                 <ContextMenuTrigger asChild>
                   <a
                     href={link.href}
-                    onClick={(event) => handleNavClick(event, link.href)}
+                    onClick={(event) => handleNavClick(event, link)}
                     className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${isActive
                       ? "text-white"
                       : "text-slate-400 hover:bg-white/5 hover:text-white"
@@ -185,7 +195,7 @@ const Navbar = memo(function Navbar({
                   <ContextMenuLabel>{link.href}</ContextMenuLabel>
                   <ContextMenuItem
                     onSelect={() => {
-                      const targetId = link.href.replace("#", "");
+                      const targetId = link.id;
                       revealPortfolioSection(targetId);
                       document
                         .getElementById(targetId)
@@ -198,7 +208,7 @@ const Navbar = memo(function Navbar({
                   <ContextMenuItem
                     onSelect={() => {
                       navigator.clipboard.writeText(
-                        `${window.location.origin}/${link.href}`,
+                        `${window.location.origin}${link.href}`,
                       );
                     }}
                   >
@@ -291,7 +301,7 @@ const Navbar = memo(function Navbar({
                 <a
                   key={link.label}
                   href={link.href}
-                  onClick={(event) => handleNavClick(event, link.href, true)}
+                  onClick={(event) => handleNavClick(event, link, true)}
                   className="rounded-md px-3 py-3 text-left text-slate-300 transition hover:bg-white/5 hover:text-white"
                 >
                   {link.label}

@@ -52,22 +52,22 @@ export default function NotFoundPage() {
           <AnimatedSpan delay={750}>
             <div className="flex flex-wrap gap-2 font-mono text-xs">
               <a
-                href="/#projects"
+                href="/projects"
                 className="rounded border border-white/10 bg-white/4 px-2.5 py-1 text-slate-300 transition hover:text-white"
               >
-                /#projects
+                /projects
               </a>
               <a
-                href="/#about"
+                href="/about"
                 className="rounded border border-white/10 bg-white/4 px-2.5 py-1 text-slate-300 transition hover:text-white"
               >
-                /#about
+                /about
               </a>
               <a
-                href="/#contact"
+                href="/contact"
                 className="rounded border border-white/10 bg-white/4 px-2.5 py-1 text-slate-300 transition hover:text-white"
               >
-                /#contact
+                /contact
               </a>
             </div>
           </AnimatedSpan>
@@ -90,7 +90,7 @@ export default function NotFoundPage() {
             Go Home
           </a>
           <a
-            href="/#projects"
+            href="/projects"
             className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
           >
             Explore Projects

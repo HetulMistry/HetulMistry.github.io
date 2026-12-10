@@ -21,6 +21,7 @@ import type {
 } from "@/components/IdeTerminal";
 import Navbar from "@/components/Navbar";
 import { portfolioData } from "@/data/portfolioData";
+import { HOME_TITLE, findSeoRouteByPath } from "@/data/seoRoutes";
 import { toggleTheme, useTheme } from "@/lib/theme";
 import { resolveIdeSize, useIdeSize, useViewportSize } from "@/lib/ideSize";
 import { IdeResizeHandles } from "@/components/IdeResizeHandles";
@@ -172,11 +173,18 @@ export default function Portfolio() {
     setRuntimeReady(true);
   }, []);
 
-  useEffect(() => {
-    const hash = location.hash;
-    if (!hash) return;
+  // Section routes (/projects, /about, ...) and legacy #hash links both scroll
+  // to their section on the single portfolio page.
+  const routeSection = findSeoRouteByPath(location.pathname);
+  const targetSectionId =
+    location.hash.replace("#", "") || routeSection?.sectionId || "";
 
-    const targetId = hash.replace("#", "");
+  useEffect(() => {
+    document.title = routeSection?.title ?? HOME_TITLE;
+  }, [routeSection]);
+
+  useEffect(() => {
+    const targetId = targetSectionId;
     if (!targetId) return;
 
     revealPortfolioSection(targetId);
@@ -206,7 +214,7 @@ export default function Portfolio() {
     }, 100);
 
     return () => clearInterval(interval);
-  }, [location.hash]);
+  }, [targetSectionId, location.key]);
 
   useEffect(() => {
     // The 3D runtime is composed for desktop widths; phones and tablets get the 2D layout.
@@ -258,7 +266,7 @@ export default function Portfolio() {
     if (!canRenderRuntime || contextLost) return;
     if (runtimeMounted) return;
 
-    if (location.hash === "#projects") {
+    if (targetSectionId === "projects") {
       const id = window.setTimeout(() => setRuntimeMounted(true), 0);
       return () => window.clearTimeout(id);
     }
@@ -281,7 +289,7 @@ export default function Portfolio() {
       if (raf2) window.cancelAnimationFrame(raf2);
       if (timerId) window.clearTimeout(timerId);
     };
-  }, [canRenderRuntime, contextLost, location.hash, runtimeMounted]);
+  }, [canRenderRuntime, contextLost, targetSectionId, runtimeMounted]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

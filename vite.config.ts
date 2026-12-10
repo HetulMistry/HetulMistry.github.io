@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import path from "path";
+import { SITE_ORIGIN, seoRoutes } from "./src/data/seoRoutes";
 import {
   handleConsoleAuthRequest,
   handleConsolePortfolioRequest,
@@ -30,6 +31,59 @@ function consoleApiPlugin(env: Record<string, string | undefined>): Plugin {
   };
 }
 
+const escapeAttr = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+function setMeta(html: string, attr: "name" | "property", key: string, value: string) {
+  const pattern = new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`, "s");
+  if (!pattern.test(html)) {
+    throw new Error(`[seo-section-pages] missing <meta ${attr}="${key}"> in index.html`);
+  }
+  return html.replace(pattern, `$1${escapeAttr(value)}$2`);
+}
+
+/**
+ * Writes dist/<section>.html for every route in seoRoutes: the same SPA shell,
+ * but with its own <title>, description, canonical and Open Graph URL so each
+ * section is indexed as a distinct page (eligible for Google sitelinks).
+ */
+function seoSectionPagesPlugin(): Plugin {
+  return {
+    name: "seo-section-pages",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const entry = bundle["index.html"];
+      if (!entry || entry.type !== "asset") return;
+      const base = String(entry.source);
+
+      for (const route of seoRoutes) {
+        const url = `${SITE_ORIGIN}${route.path}`;
+        let html = base.replace(
+          /<title>[\s\S]*?<\/title>/,
+          `<title>${escapeAttr(route.title)}</title>`,
+        );
+        html = html.replace(
+          /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
+          `$1${url}$2`,
+        );
+        html = setMeta(html, "name", "description", route.description);
+        html = setMeta(html, "property", "og:title", route.title);
+        html = setMeta(html, "property", "og:description", route.description);
+        html = setMeta(html, "property", "og:url", url);
+        html = setMeta(html, "name", "twitter:title", route.title);
+        html = setMeta(html, "name", "twitter:description", route.description);
+
+        this.emitFile({
+          type: "asset",
+          fileName: `${route.path.slice(1)}.html`,
+          source: html,
+        });
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -45,6 +99,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       consoleApiPlugin(env),
+      seoSectionPagesPlugin(),
       ...(shouldAnalyze
         ? [
           visualizer({
