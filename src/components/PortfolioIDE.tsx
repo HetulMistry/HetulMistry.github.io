@@ -211,7 +211,7 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
       {/* Tabs Strip */}
       {showTabs && (
         <div
-          role="tablist"
+          role="group"
           aria-label="Open workspace tabs"
           className="scrollbar-none flex h-[38px] items-center overflow-x-auto border-b border-white/8 bg-[#080b11]/85"
         >
@@ -229,8 +229,7 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
               >
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-current={isActive ? "true" : undefined}
                   onClick={() => onOpenFile(tabId)}
                   className="flex items-center gap-2 px-3.5 py-1.5 font-mono text-xs"
                 >

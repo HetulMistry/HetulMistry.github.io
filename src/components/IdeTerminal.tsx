@@ -421,8 +421,8 @@ export const IdeTerminal = memo(function IdeTerminal({
         >
           <TerminalIcon size={13} className="text-sky-400" />
           <span>Terminal</span>
-          <span className="text-slate-600">·</span>
-          <span className="lowercase text-slate-500">{activeFileLabel}</span>
+          <span className="text-slate-500" aria-hidden="true">·</span>
+          <span className="lowercase text-slate-400">{activeFileLabel}</span>
           {isOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
         </button>
 

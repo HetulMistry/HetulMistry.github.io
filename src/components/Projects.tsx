@@ -257,14 +257,14 @@ function CommitLog({
 }) {
   if (isLoading && commits.length === 0) {
     return (
-      <p className="font-mono text-xs text-slate-500">
+      <p className="font-mono text-xs text-slate-400">
         Loading repository activity...
       </p>
     );
   }
   if (commits.length === 0) {
     return (
-      <p className="font-mono text-xs text-slate-500">
+      <p className="font-mono text-xs text-slate-400">
         Repository activity unavailable.
       </p>
     );
@@ -401,7 +401,7 @@ export const ProjectDetails = memo(function ProjectDetails({
             <h3 className="font-display text-xl font-semibold leading-tight text-white">
               {project.title}
             </h3>
-            <p className="mt-1 font-mono text-xs text-slate-500">
+            <p className="mt-1 font-mono text-xs text-slate-400">
               {project.tagline}
             </p>
           </div>
@@ -459,7 +459,7 @@ export const ProjectDetails = memo(function ProjectDetails({
             <span>
               <span className="text-emerald-400">$</span> git log {project.id}
             </span>
-            <span className="text-slate-600">· view commits in terminal</span>
+            <span className="text-slate-400">· view commits in terminal</span>
           </button>
         ) : (
           <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">

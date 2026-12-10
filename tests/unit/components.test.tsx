@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IdeTerminal } from "../../src/components/IdeTerminal";
@@ -87,7 +87,7 @@ describe("React component & hook white-box tests", () => {
       />,
     );
 
-    await user.click(screen.getByRole("tab", { name: /skills\.ts/i }));
+    await user.click(within(screen.getByRole("group", { name: /open workspace tabs/i })).getByRole("button", { name: /^skills\.ts$/i }));
     expect(onOpenFile).toHaveBeenCalledWith("skills");
 
     await user.click(screen.getByLabelText("Close skills.ts"));
