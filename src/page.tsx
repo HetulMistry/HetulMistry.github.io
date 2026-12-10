@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { getPerfTier } from "@/lib/perfTier";
+import { hasHardwareWebGL } from "@/lib/webglSupport";
 import { useLocation } from "react-router-dom";
 import {
   ArrowUp,
@@ -243,7 +244,8 @@ export default function Portfolio() {
           !motionQuery.matches &&
           !isLowData &&
           !isFramed &&
-          getPerfTier() !== "low",
+          getPerfTier() !== "low" &&
+          hasHardwareWebGL(),
       );
     };
 
@@ -271,22 +273,29 @@ export default function Portfolio() {
       return () => window.clearTimeout(id);
     }
 
-    let raf1 = 0;
-    let raf2 = 0;
+    // Wait until the page has loaded and the main thread is idle before
+    // downloading/initializing the 3D scene chunks, so first paint and the
+    // initial interaction window are never blocked by Three.js startup.
+    let idleId = 0;
     let timerId = 0;
-    // Wait two animation frames so initial Hero text & skeletons commit and
-    // paint before downloading/initializing the 3D scene chunks.
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        timerId = window.setTimeout(() => {
-          setRuntimeMounted(true);
-        }, 80);
-      });
-    });
+    const mount = () => setRuntimeMounted(true);
+    const scheduleIdle = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(mount, { timeout: 2500 });
+      } else {
+        timerId = window.setTimeout(mount, 600);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdle();
+    } else {
+      window.addEventListener("load", scheduleIdle, { once: true });
+    }
 
     return () => {
-      if (raf1) window.cancelAnimationFrame(raf1);
-      if (raf2) window.cancelAnimationFrame(raf2);
+      window.removeEventListener("load", scheduleIdle);
+      if (idleId) window.cancelIdleCallback(idleId);
       if (timerId) window.clearTimeout(timerId);
     };
   }, [canRenderRuntime, contextLost, targetSectionId, runtimeMounted]);

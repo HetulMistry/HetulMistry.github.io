@@ -1,5 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { getPerfTier } from "@/lib/perfTier";
+import { hasHardwareWebGL } from "@/lib/webglSupport";
 import {
   Component,
   Suspense,
@@ -50,28 +51,6 @@ class WebGLErrorBoundary extends Component<
   render() {
     if (this.state.hasError) return null;
     return this.props.children;
-  }
-}
-
-function supportsWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    if (!window.WebGLRenderingContext) return false;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = 1;
-    const attrs: WebGLContextAttributes = {
-      alpha: false,
-      depth: false,
-      stencil: false,
-      antialias: false,
-      preserveDrawingBuffer: false,
-    };
-    return Boolean(
-      canvas.getContext("webgl2", attrs) || canvas.getContext("webgl", attrs),
-    );
-  } catch {
-    return false;
   }
 }
 
@@ -233,7 +212,7 @@ export default function RuntimeCanvas({
   const [store] = useState<RuntimeStore>(() => createRuntimeStore());
   const layoutCacheRef = useRef<LayoutGeometryCache>(createLayoutCache());
   const [frameReady, setFrameReady] = useState(false);
-  const [webglSupported] = useState(() => supportsWebGL());
+  const [webglSupported] = useState(() => hasHardwareWebGL());
   const [tabVisible, setTabVisible] = useState(() =>
     typeof document !== "undefined"
       ? document.visibilityState === "visible"
@@ -275,6 +254,7 @@ export default function RuntimeCanvas({
     };
 
     const onScroll = () => {
+      store.noteInput();
       syncStoreFromCache(store, layoutCacheRef.current);
       store.requestRender();
     };
@@ -307,6 +287,7 @@ export default function RuntimeCanvas({
     const onSectionEvent = (e: Event) => {
       const detail = (e as CustomEvent<SectionInteractionEvent>).detail;
       if (!detail) return;
+      store.noteInput();
       if (detail.action === "hover") {
         store.setSectionHovered(detail.section, true);
       } else if (detail.action === "leave") {
@@ -337,6 +318,7 @@ export default function RuntimeCanvas({
     const onPointerMove = (e: PointerEvent) => {
       const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      store.noteInput();
       store.setPointer(
         THREE.MathUtils.clamp(nx, -1, 1),
         THREE.MathUtils.clamp(ny, -1, 1),

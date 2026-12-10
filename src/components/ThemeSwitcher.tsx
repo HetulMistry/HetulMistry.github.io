@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { MotionProvider } from "@/lib/motion";
 import { Check, Copy, Dices, Palette, RotateCcw, Save, Upload, X } from "lucide-react";
 import {
   ACCENT_SWATCHES,
@@ -159,9 +160,10 @@ function ThemeToast() {
   }, [toast]);
 
   return (
+    <MotionProvider>
     <AnimatePresence>
       {toast && dismissedId !== toast.id && (
-        <motion.div
+        <m.div
           key={toast.id}
           role="status"
           aria-live="polite"
@@ -184,9 +186,10 @@ function ThemeToast() {
           <span className="text-emerald-400" style={{ animation: "theme-check 0s 0.75s both" }}>
             ✓
           </span>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
+    </MotionProvider>
   );
 }
 
@@ -335,9 +338,10 @@ function ThemePanel() {
     p.id === "dark" || p.id === "light" ? !customTheme && theme === p.id : customTheme?.id === p.id;
 
   return (
+    <MotionProvider>
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           ref={ref}
           role="dialog"
           aria-label="Theme settings"
@@ -607,9 +611,10 @@ function ThemePanel() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
+    </MotionProvider>
   );
 }
 

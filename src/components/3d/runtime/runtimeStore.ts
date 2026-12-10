@@ -32,6 +32,10 @@ export interface RuntimeStore {
   setCameraAnimating: (v: boolean) => void;
   isHoverAnimating: () => boolean;
   setHoverAnimating: (v: boolean) => void;
+  /** Records user input (pointer, scroll, hover) that should drive full-rate rendering. */
+  noteInput: () => void;
+  /** performance.now() timestamp of the last recorded input. */
+  getLastInputAt: () => number;
   setInvalidateCallback: (cb: (() => void) | null) => void;
   requestRender: () => void;
 }
@@ -45,6 +49,7 @@ export function createRuntimeStore(): RuntimeStore {
   let cameraAnimating = false;
   let hoverAnimating = false;
   let invalidateCb: (() => void) | null = null;
+  let lastInputAt = typeof performance !== "undefined" ? performance.now() : 0;
 
   const projectsSlot: SectionAnchorCoords = { x: 0, y: 0, active: true };
 
@@ -119,6 +124,10 @@ export function createRuntimeStore(): RuntimeStore {
     setHoverAnimating: (v) => {
       hoverAnimating = v;
     },
+    noteInput: () => {
+      lastInputAt = performance.now();
+    },
+    getLastInputAt: () => lastInputAt,
     setInvalidateCallback: (cb) => {
       invalidateCb = cb;
     },

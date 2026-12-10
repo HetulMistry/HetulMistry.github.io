@@ -22,6 +22,11 @@ interface RuntimeWorldProps {
   onFirstFrame: () => void;
 }
 
+/** Full-rate ambient rendering continues this long after the last input. */
+const AMBIENT_ACTIVE_WINDOW_MS = 4000;
+/** Frame interval for ambient motion once the page is idle (~24 fps). */
+const AMBIENT_IDLE_FRAME_MS = 42;
+
 function DemandLoopController({
   store,
   reducedMotion,
@@ -62,17 +67,39 @@ function DemandLoopController({
     };
   }, [invalidate, store]);
 
+  const ambientTimerRef = useRef(0);
+
+  useEffect(() => {
+    return () => window.clearTimeout(ambientTimerRef.current);
+  }, []);
+
   useFrame(() => {
-    const p = store.getSmoothedProgress();
-    const needsFrame =
-      (!reducedMotion &&
-        (p < 0.998 || store.hasActiveSectionAnchor())) ||
+    // Transitions the user is actively driving always render at full rate.
+    if (
       store.isCameraAnimating() ||
       store.isHoverAnimating() ||
-      store.hasActiveSectionPulse();
-
-    if (needsFrame) {
+      store.hasActiveSectionPulse()
+    ) {
       invalidate();
+      return;
+    }
+
+    // Ambient motion (hero float, sculpture spin) only needs full rate right
+    // after input; once idle it drops to a low frame rate so an untouched
+    // page doesn't keep the main thread and GPU busy.
+    const p = store.getSmoothedProgress();
+    const wantsAmbient =
+      !reducedMotion && (p < 0.998 || store.hasActiveSectionAnchor());
+    if (!wantsAmbient) return;
+
+    const idleMs = performance.now() - store.getLastInputAt();
+    if (idleMs < AMBIENT_ACTIVE_WINDOW_MS) {
+      invalidate();
+    } else if (!ambientTimerRef.current) {
+      ambientTimerRef.current = window.setTimeout(() => {
+        ambientTimerRef.current = 0;
+        invalidate();
+      }, AMBIENT_IDLE_FRAME_MS);
     }
   });
 
