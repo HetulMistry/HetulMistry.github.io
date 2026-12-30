@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -11,6 +11,9 @@ import {
   handleConsoleAuthRequest,
   handleConsolePortfolioRequest,
 } from "./api/_lib/console";
+import { handleBrowserPageRequest } from "./api/_lib/browser";
+import { loadBrowserPolicy } from "./api/_lib/browserPolicy";
+import { createBrowserServer } from "./server/browser/server";
 
 function consoleApiPlugin(env: Record<string, string | undefined>): Plugin {
   const mode = env.CONSOLE_SYNC_MODE === "github" ? "github" : "local";
@@ -30,6 +33,57 @@ function consoleApiPlugin(env: Record<string, string | undefined>): Plugin {
         }
         next();
       });
+    },
+  };
+}
+
+/** Serves /api/browser/page in `vite` and `vite preview`, like Vercel does in production. */
+function browserApiPlugin(): Plugin {
+  const attach = (middlewares: Connect.Server) => {
+    middlewares.use((req, res, next) => {
+      if (req.url?.split("?")[0] !== "/api/browser/page") return next();
+      void handleBrowserPageRequest(req, res);
+    });
+  };
+  return {
+    name: "ide-browser-api",
+    configureServer: (server) => {
+      attach(server.middlewares);
+      // Development gets the real streamed browser with no extra process.
+      const stream = createBrowserServer({
+        allowOrigin: (origin) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin),
+      });
+      server.httpServer?.on("upgrade", (req, socket, head) => {
+        stream.handleUpgrade(req, socket, head);
+      });
+      server.httpServer?.once("close", () => void stream.close());
+    },
+    configurePreviewServer: (server) => attach(server.middlewares),
+  };
+}
+
+/**
+ * Lets the page frame the owner's projects and nothing else. The visitor's
+ * browser enforces it, also when a link inside a framed project leads away.
+ */
+function frameGuardPlugin(): Plugin {
+  return {
+    name: "ide-frame-guard",
+    transformIndexHtml() {
+      const { places } = loadBrowserPolicy();
+      const own = new URL(SITE_ORIGIN).hostname.replace(/^www\./, "");
+      const hosts = places.filter((p) => !p.path && p.host !== own).map((p) => p.host);
+      const sources = hosts.flatMap((host) => [`https://${host}`, `https://www.${host}`]);
+      return [
+        {
+          tag: "meta",
+          injectTo: "head-prepend",
+          attrs: {
+            "http-equiv": "Content-Security-Policy",
+            content: `frame-src ${sources.join(" ") || "'none'"}`,
+          },
+        },
+      ];
     },
   };
 }
@@ -148,6 +202,8 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       consoleApiPlugin(env),
+      browserApiPlugin(),
+      frameGuardPlugin(),
       seoPagesPlugin(),
       ...(shouldAnalyze
         ? [
