@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
+    "resolveJsonModule": true,
     "noEmit": true,
 
     /* Linting */
@@ -25,6 +26,10 @@
     "api/_lib/console.ts",
     "api/_lib/portfolio.ts",
     "src/data/portfolioSchema.ts",
-    "src/data/seoRoutes.ts"
+    "src/data/seoRoutes.ts",
+    "src/data/staticPages.ts",
+    "src/data/llmsText.ts",
+    "src/data/stylenomeCase.ts",
+    "src/data/portfolio.json"
   ]
 }

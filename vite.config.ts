@@ -3,7 +3,10 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import path from "path";
-import { SITE_ORIGIN, seoRoutes } from "./src/data/seoRoutes";
+import { execFileSync } from "child_process";
+import { SITE_ORIGIN, allRoutes, type SeoRoute } from "./src/data/seoRoutes";
+import { renderLlmsFullTxt, renderLlmsTxt, renderPageMarkdown } from "./src/data/llmsText";
+import { renderStaticBody, renderStructuredData } from "./src/data/staticPages";
 import {
   handleConsoleAuthRequest,
   handleConsolePortfolioRequest,
@@ -37,49 +40,95 @@ const escapeAttr = (value: string) =>
 function setMeta(html: string, attr: "name" | "property", key: string, value: string) {
   const pattern = new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`, "s");
   if (!pattern.test(html)) {
-    throw new Error(`[seo-section-pages] missing <meta ${attr}="${key}"> in index.html`);
+    throw new Error(`[seo-pages] missing <meta ${attr}="${key}"> in index.html`);
   }
   return html.replace(pattern, `$1${escapeAttr(value)}$2`);
 }
 
+/** Date of the last content change, for the sitemap. Undefined outside a git checkout. */
+function lastContentChange(): string | undefined {
+  try {
+    return (
+      execFileSync("git", ["log", "-1", "--format=%cs", "--", "src/data", "src/components"], {
+        encoding: "utf8",
+      }).trim() || undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Writes dist/<section>.html for every route in seoRoutes: the same SPA shell,
- * but with its own <title>, description, canonical and Open Graph URL so each
- * section is indexed as a distinct page (eligible for Google sitelinks).
+ * Writes one HTML file per route with its own title, description, canonical,
+ * structured data and readable text, so each URL can be indexed as a separate
+ * page. Also writes noindex shells for the 404 and private pages, the sitemap,
+ * and the Markdown files for AI assistants (llms.txt).
  */
-function seoSectionPagesPlugin(): Plugin {
+function seoPagesPlugin(): Plugin {
   return {
-    name: "seo-section-pages",
+    name: "seo-pages",
     apply: "build",
     enforce: "post",
     generateBundle(_options, bundle) {
       const entry = bundle["index.html"];
       if (!entry || entry.type !== "asset") return;
       const base = String(entry.source);
+      const root = '<div id="root"></div>';
+      if (!base.includes(root)) throw new Error("[seo-pages] missing empty #root in index.html");
 
-      for (const route of seoRoutes) {
-        const url = `${SITE_ORIGIN}${route.path}`;
-        let html = base.replace(
-          /<title>[\s\S]*?<\/title>/,
-          `<title>${escapeAttr(route.title)}</title>`,
-        );
-        html = html.replace(
-          /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
-          `$1${url}$2`,
-        );
-        html = setMeta(html, "name", "description", route.description);
-        html = setMeta(html, "property", "og:title", route.title);
-        html = setMeta(html, "property", "og:description", route.description);
-        html = setMeta(html, "property", "og:url", url);
-        html = setMeta(html, "name", "twitter:title", route.title);
-        html = setMeta(html, "name", "twitter:description", route.description);
+      const render = (route?: SeoRoute) => {
+        let html = base;
+        if (route) {
+          const url = `${SITE_ORIGIN}${route.path}`;
+          html = html
+            .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(route.title)}</title>`)
+            .replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, `$1${url}$2`);
+          html = setMeta(html, "name", "description", route.description);
+          html = setMeta(html, "property", "og:title", route.title);
+          html = setMeta(html, "property", "og:description", route.description);
+          html = setMeta(html, "property", "og:url", url);
+          html = setMeta(html, "name", "twitter:title", route.title);
+          html = setMeta(html, "name", "twitter:description", route.description);
+        }
+        const markdown = route
+          ? `<link rel="alternate" type="text/markdown" href="${route.path}.md" />`
+          : `<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />`;
+        return html
+          .replace(
+            "</head>",
+            () => `${markdown}<script type="application/ld+json">${renderStructuredData(route)}</script></head>`,
+          )
+          .replace(root, () => `<div id="root">${renderStaticBody(route)}</div>`);
+      };
+      const emit = (fileName: string, source: string) =>
+        this.emitFile({ type: "asset", fileName, source });
 
-        this.emitFile({
-          type: "asset",
-          fileName: `${route.path.slice(1)}.html`,
-          source: html,
-        });
+      for (const route of allRoutes) {
+        emit(`${route.path.slice(1)}.html`, render(route));
+        emit(`${route.path.slice(1)}.md`, renderPageMarkdown(route));
       }
+      emit("llms.txt", renderLlmsTxt());
+      emit("llms-full.txt", renderLlmsFullTxt());
+
+      const shell = setMeta(base, "name", "robots", "noindex")
+        .replace(/\s*<link\s+rel="canonical"[^>]*>/, "")
+        .replace(/<title>[\s\S]*?<\/title>/, "<title>Hetul Mistry</title>");
+      emit("404.html", shell);
+      emit("console.html", shell);
+
+      const lastmod = lastContentChange();
+      const urls = ["/", ...allRoutes.map((route) => route.path)]
+        .map(
+          (route) =>
+            `  <url><loc>${SITE_ORIGIN}${route}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`,
+        )
+        .join("\n");
+      emit(
+        "sitemap.xml",
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+
+      entry.source = render();
     },
   };
 }
@@ -99,7 +148,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       consoleApiPlugin(env),
-      seoSectionPagesPlugin(),
+      seoPagesPlugin(),
       ...(shouldAnalyze
         ? [
           visualizer({

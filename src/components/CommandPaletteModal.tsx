@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
+  BookOpen,
   Copy,
   Cpu,
   FileCode2,
@@ -15,8 +16,10 @@ import {
   User,
 } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import type { WorkspaceFileId } from "@/components/IdeTerminal";
 import { portfolioData } from "@/data/portfolioData";
+import { STYLENOME_ROUTE } from "@/data/seoRoutes";
 import { rankGroups, type Rankable } from "@/lib/commandRank";
 import { TERMINAL_KEYS } from "@/lib/shortcuts";
 import { setThemePanelOpen, toggleThemeAnimated, useTheme } from "@/lib/theme";
@@ -137,6 +140,7 @@ export default function CommandPaletteModal({
   onRunTerminalCommand,
 }: CommandPaletteModalProps) {
   const { isLight } = useTheme();
+  const navigate = useNavigate();
 
   /** Closes the palette, then does the thing. */
   const run = (action: () => void) => () => {
@@ -179,6 +183,12 @@ export default function CommandPaletteModal({
           label: "Contact",
           hint: "Email and socials",
           onSelect: goTo("contact"),
+        },
+        {
+          icon: <BookOpen />,
+          label: "How Stylenome works",
+          hint: "Case study",
+          onSelect: run(() => navigate(STYLENOME_ROUTE.path)),
         },
       ],
     },

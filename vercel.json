@@ -9,24 +9,8 @@
   },
   "rewrites": [
     {
-      "source": "/projects",
-      "destination": "/projects.html"
-    },
-    {
-      "source": "/about",
-      "destination": "/about.html"
-    },
-    {
-      "source": "/skills",
-      "destination": "/skills.html"
-    },
-    {
-      "source": "/contact",
-      "destination": "/contact.html"
-    },
-    {
-      "source": "/((?!api/|src/|node_modules/|@|.*\\..*).*)",
-      "destination": "/index.html"
+      "source": "/(500|504)",
+      "destination": "/console"
     }
   ],
   "headers": [
@@ -47,6 +31,17 @@
           "value": "public, max-age=2592000, stale-while-revalidate=86400"
         }
       ]
+    },
+    {
+      "source": "/console",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
-  ]
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false
 }

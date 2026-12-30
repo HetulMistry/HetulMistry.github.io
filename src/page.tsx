@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { getPerfTier } from "@/lib/perfTier";
 import { hasHardwareWebGL } from "@/lib/webglSupport";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, FolderGit2 } from "lucide-react";
 import Hero from "@/components/Hero";
 import type {
@@ -10,7 +10,7 @@ import type {
 } from "@/components/IdeTerminal";
 import Navbar from "@/components/Navbar";
 import { portfolioData } from "@/data/portfolioData";
-import { HOME_TITLE, findSeoRouteByPath } from "@/data/seoRoutes";
+import { HOME_TITLE, STYLENOME_ROUTE, findSeoRouteByPath } from "@/data/seoRoutes";
 import { resolveIdeSize, useIdeSize, useViewportSize } from "@/lib/ideSize";
 import { IdeResizeHandles } from "@/components/IdeResizeHandles";
 import { PageContextMenu } from "@/components/PageContextMenu";
@@ -450,6 +450,12 @@ export default function Portfolio() {
                 </div>
 
                 <div className="pointer-events-auto relative z-20 mt-10 flex flex-wrap gap-3">
+                  <Link
+                    to={STYLENOME_ROUTE.path}
+                    className="key key-primary h-12 px-5 text-sm font-semibold"
+                  >
+                    How Stylenome works
+                  </Link>
                   <a
                     href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
                     target="_blank"

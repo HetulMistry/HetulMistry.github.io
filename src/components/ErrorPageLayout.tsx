@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { DeskWindow } from "@/components/ui/desk-window";
 import { portfolioData } from "@/data/portfolioData";
-import { seoRoutes } from "@/data/seoRoutes";
+import { allRoutes, seoRoutes } from "@/data/seoRoutes";
 
 export interface LogLine {
   text: string;
@@ -138,7 +138,7 @@ export function ErrorPageLayout({
 
         <nav aria-label="More pages" className="mx-auto w-full max-w-7xl px-6">
           <ul className="grid border-t border-white/10 sm:grid-cols-2 sm:gap-x-16">
-            {[{ path: "/", label: "Home" }, ...seoRoutes].map((route) => (
+            {[{ path: "/", label: "Home" }, ...allRoutes].map((route) => (
               <li key={route.path} className="border-b border-white/10">
                 <a
                   href={route.path}

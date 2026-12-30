@@ -1,6 +1,6 @@
 import { LiveName } from "@/components/ui/live-name";
 import { portfolioData } from "@/data/portfolioData";
-import { seoRoutes } from "@/data/seoRoutes";
+import { allRoutes } from "@/data/seoRoutes";
 import { Link } from "react-router-dom";
 
 export function SiteFooter() {
@@ -15,7 +15,7 @@ export function SiteFooter() {
           {portfolioData.footer.builtWith}.
         </p>
         <nav aria-label="Footer" className="-mx-2 flex flex-wrap sm:-mx-3">
-          {seoRoutes.map((route) => (
+          {allRoutes.map((route) => (
             <Link
               key={route.path}
               to={route.path}
