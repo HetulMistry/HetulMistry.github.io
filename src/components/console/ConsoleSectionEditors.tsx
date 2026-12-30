@@ -1400,6 +1400,22 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                               </FieldRow>
                             </div>
 
+                            <FieldRow
+                              label="Preview Image"
+                              hint="Optional. Replaces the iframe if the demo blocks embedding"
+                            >
+                              <ConsoleInput
+                                value={proj.previewImage ?? ""}
+                                onChange={(e) =>
+                                  updateProj({
+                                    previewImage: e.target.value || undefined,
+                                  })
+                                }
+                                placeholder="/previews/..."
+                                className="font-mono text-xs"
+                              />
+                            </FieldRow>
+
                             <FieldRow label="Tech Stack Chips">
                               <StringListEditor
                                 variant="chips"

@@ -31,7 +31,7 @@ describe("React component & hook white-box tests", () => {
       <IdeTerminal
         isOpen
         onToggleOpen={onToggleOpen}
-        activeFile="project:portfolio-website"
+        activeFile="project:stylenome"
         onOpenFile={onOpenFile}
         activityData={fallbackActivityData}
         onScrollTop={onScrollTop}
@@ -49,8 +49,8 @@ describe("React component & hook white-box tests", () => {
     expect(screen.getByText(/B\.Tech/i)).toBeInTheDocument();
 
     // Open project via command
-    await user.type(input, "open url-shortener{Enter}");
-    expect(onOpenFile).toHaveBeenCalledWith("project:url-shortener");
+    await user.type(input, "open stylenome{Enter}");
+    expect(onOpenFile).toHaveBeenCalledWith("project:stylenome");
 
     // Unknown command warning
     await user.type(input, "nonexistent-cmd{Enter}");
@@ -110,7 +110,11 @@ describe("React component & hook white-box tests", () => {
 
   it("ProjectDetails toggles Preview/Architecture and prevents self-recursive iframe", async () => {
     const user = userEvent.setup();
-    const project = portfolioData.projectsSection.categories[0]!.projects[0]!;
+    const project = {
+      ...portfolioData.projectsSection.categories[0]!.projects[0]!,
+      demo: "https://hetulmistry.tech/",
+      previewImage: undefined,
+    };
 
     // Simulate production origin matching project.demo to test self-embed guard
     const originalLocation = window.location;
@@ -145,6 +149,24 @@ describe("React component & hook white-box tests", () => {
         value: originalLocation,
       });
     }
+  });
+
+  it("ProjectDetails shows a linked screenshot when a demo blocks embedding", () => {
+    const project = {
+      ...portfolioData.projectsSection.categories[0]!.projects[0]!,
+      demo: "https://example.com/",
+      previewImage: "/previews/example.jpg",
+    };
+    render(
+      <MotionProvider>
+        <ProjectDetails project={project} commits={[]} isLoading={false} />
+      </MotionProvider>,
+    );
+
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: `Open ${project.title} live site` }),
+    ).toHaveAttribute("href", "https://example.com/");
   });
 
   it("GitHubContributions renders 371 cells with ONE delegated tooltip on hover", async () => {
@@ -215,7 +237,7 @@ describe("React component & hook white-box tests", () => {
     await waitFor(() => expect(act1.result.current.isLoading).toBe(false));
     await waitFor(() => expect(tot1.result.current.isLoading).toBe(false));
 
-    expect(act1.result.current.data["portfolio-website"]?.length).toBeGreaterThan(0);
+    expect(act1.result.current.data["stylenome"]?.length).toBeGreaterThan(0);
     expect(act2.result.current.data).toEqual(act1.result.current.data);
     expect(tot1.result.current.totalCommits).toBe(0);
     expect(tot1.result.current.isFallback).toBe(true);

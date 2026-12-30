@@ -83,10 +83,10 @@ export default function Portfolio() {
   >(null);
   const [paletteMounted, setPaletteMounted] = useState(false);
   const [activeFile, setActiveFile] = useState<WorkspaceFileId>(
-    `project:${allProjects[0]?.id ?? "portfolio-website"}`,
+    `project:${allProjects[0]?.id ?? "stylenome"}`,
   );
   const [openTabs, setOpenTabs] = useState<WorkspaceFileId[]>([
-    `project:${allProjects[0]?.id ?? "portfolio-website"}`,
+    `project:${allProjects[0]?.id ?? "stylenome"}`,
     "about",
     "skills",
     "contact",

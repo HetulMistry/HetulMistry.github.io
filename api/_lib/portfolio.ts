@@ -29,19 +29,9 @@ export interface GitHubTelemetryTargets {
 const FALLBACK_TARGETS: GitHubTelemetryTargets = {
   username: "HetulMistry",
   projects: {
-    "portfolio-website": "HetulMistry/HetulMistry.github.io",
-    "subscription-tracker": "HetulMistry/subscription-tracker",
-    "notion-clone": "HetulMistry/notion-clone",
-    "url-shortener": "HetulMistry/URL-Shortener",
-    test: "HetulMistry/HetulMistry",
+    stylenome: "HetulMistry/Stylenome",
   },
-  repos: [
-    "HetulMistry/HetulMistry.github.io",
-    "HetulMistry/subscription-tracker",
-    "HetulMistry/notion-clone",
-    "HetulMistry/URL-Shortener",
-    "HetulMistry/HetulMistry",
-  ],
+  repos: ["HetulMistry/Stylenome"],
 };
 
 function extractGitHubSlug(repoUrl?: string): string | null {
