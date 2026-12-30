@@ -8,9 +8,11 @@ import {
   FileJson,
   FileText,
   FolderGit2,
+  Globe,
   Mail,
   Moon,
   Palette,
+  ScanEye,
   Sun,
   Terminal as TerminalIcon,
   User,
@@ -21,6 +23,7 @@ import type { WorkspaceFileId } from "@/components/IdeTerminal";
 import { portfolioData } from "@/data/portfolioData";
 import { STYLENOME_ROUTE } from "@/data/seoRoutes";
 import { rankGroups, type Rankable } from "@/lib/commandRank";
+import { openPlayground } from "@/lib/ide/browserStore";
 import { TERMINAL_KEYS } from "@/lib/shortcuts";
 import { setThemePanelOpen, toggleThemeAnimated, useTheme } from "@/lib/theme";
 import {
@@ -153,6 +156,13 @@ export default function CommandPaletteModal({
       onOpenFileInIDE(fileId);
       onNavigateSection("projects");
     });
+  const openInPlayground = (view: "source" | "lens") => {
+    const openBrowser = openFile("browser");
+    return () => {
+      openPlayground(view);
+      openBrowser();
+    };
+  };
   const openLink = (url: string) =>
     run(() => window.open(url, "_blank", "noopener"));
 
@@ -228,6 +238,29 @@ export default function CommandPaletteModal({
           label: "contact.tsx",
           hint: "Email and links",
           onSelect: openFile("contact"),
+        },
+      ],
+    },
+    {
+      heading: "IDE browser",
+      rows: [
+        {
+          icon: <Globe />,
+          label: "Open the browser",
+          hint: "Visit a site without leaving the IDE",
+          onSelect: openFile("browser"),
+        },
+        {
+          icon: <FileCode2 />,
+          label: "Edit index.html",
+          hint: "Write a page and see it live",
+          onSelect: openInPlayground("source"),
+        },
+        {
+          icon: <ScanEye />,
+          label: "Inspect with Token Lens",
+          hint: "Read the design tokens of a page",
+          onSelect: openInPlayground("lens"),
         },
       ],
     },

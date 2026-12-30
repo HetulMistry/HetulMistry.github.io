@@ -106,6 +106,21 @@ Set these in `.env.local` for local development and in **Vercel Project Settings
 
 > **Note for `vercel dev`**: If you change `vite.config.ts` or `.env.local` while `npm run dev:vercel` is running and hit `ECONNREFUSED 127.0.0.1:<port>`, stop (`Ctrl+C`) and restart `npm run dev:vercel`.
 
+## 🌐 IDE Browser
+
+The IDE has a browser that opens **only the projects in `src/data/portfolio.json`**, the owner's GitHub and this site. A project becomes available when it is added there with a `demo` (status `live`) or a `repo`.
+
+- Projects run in a plain iframe, on Vercel as well as locally. A `frame-src` policy generated from the same list stops framed pages from leading anywhere else.
+- A site that forbids embedding shows its `previewImage` or a text version. During `npm run dev` it runs in real Chromium instead, streamed from this computer.
+- To stream such sites in production too, run the optional server on a host that keeps processes alive, then build the site with `VITE_BROWSER_STREAM_URL=wss://<host>/browser-stream`:
+
+```bash
+npm run build:browser
+ALLOWED_ORIGINS=https://hetulmistry.tech TRUST_PROXY=1 npm run start:browser
+```
+
+The rules live in `src/lib/ide/browserPolicy.ts` and are enforced by the server: login and account pages, passwords, uploads, downloads and private network addresses are refused, and sessions are limited in number, length and rate.
+
 ## 📞 Contact
 
 - **Website**: [HetulMistry.tech](https://hetulmistry.tech)

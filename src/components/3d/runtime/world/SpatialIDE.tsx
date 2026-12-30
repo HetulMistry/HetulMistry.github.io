@@ -642,6 +642,7 @@ export const SpatialIDE = memo(function SpatialIDE({
                   activityData={ideProps.activityData}
                   isLoading={ideProps.activityLoading}
                   deferPreview
+                  browserOpen={ideProps.openTabs.includes("browser")}
                 />
               </div>
               {renderHoverOverlay("editor", true)}

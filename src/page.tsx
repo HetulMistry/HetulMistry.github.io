@@ -13,6 +13,7 @@ import { portfolioData } from "@/data/portfolioData";
 import { HOME_TITLE, STYLENOME_ROUTE, findSeoRouteByPath } from "@/data/seoRoutes";
 import { resolveIdeSize, useIdeSize, useViewportSize } from "@/lib/ideSize";
 import { IdeResizeHandles } from "@/components/IdeResizeHandles";
+import { setExpanded } from "@/lib/ide/browserStore";
 import { PageContextMenu } from "@/components/PageContextMenu";
 import { LazySection } from "@/components/ui/LazySection";
 import {
@@ -115,12 +116,19 @@ export default function Portfolio() {
     setOpenTabs((prev) => (prev.includes(fileId) ? prev : [...prev, fileId]));
   }, []);
 
+  useEffect(() => {
+    const open = () => openFileInIDE("browser");
+    window.addEventListener("ide:open-browser", open);
+    return () => window.removeEventListener("ide:open-browser", open);
+  }, [openFileInIDE]);
+
   const closeTabInIDE = useCallback(
     (fileId: WorkspaceFileId) => {
       if (openTabs.length <= 1) return;
       const next = openTabs.filter((id) => id !== fileId);
       if (activeFile === fileId) setActiveFile(next[next.length - 1]);
       setOpenTabs(next);
+      if (fileId === "browser") setExpanded(false);
     },
     [activeFile, openTabs],
   );

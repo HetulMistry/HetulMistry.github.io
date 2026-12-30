@@ -1,12 +1,21 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Terminal as TerminalIcon, Trash2 } from "lucide-react";
 import { portfolioData } from "@/data/portfolioData";
+import { runTerminalEgg } from "@/lib/eggs";
 import type { ActivityCommit } from "@/hooks/useActivityData";
+import { inspectPage } from "@/lib/ide/browserApi";
+import { navigate, openPlayground, resolveInput } from "@/lib/ide/browserStore";
+import { findDependency, getRepoSlug, loadTree } from "@/lib/ide/repoSource";
 
 export type WorkspaceFileId =
   | "about"
   | "skills"
   | "contact"
+  | "browser"
+  /** A real file from a project's repo: `source:<projectId>/<path>` */
+  | `source:${string}`
+  /** A commit diff: `commit:<projectId>@<sha>` */
+  | `commit:${string}`
   | `project:${string}`;
 
 export interface TerminalCommandRequest {
@@ -30,6 +39,8 @@ interface TerminalEntry {
   lines: {
     text: string;
     tone?: "default" | "accent" | "success" | "warn" | "muted";
+    /** Makes the line a button that opens this buffer. */
+    opens?: WorkspaceFileId;
   }[];
 }
 
@@ -39,6 +50,7 @@ const allProjects = portfolioData.projectsSection.categories.flatMap(
 
 const QUICK_COMMANDS = [
   "help",
+  "browse",
   "whoami",
   "ls",
   "skills",
@@ -50,6 +62,9 @@ const QUICK_COMMANDS = [
 
 const ALL_AUTOCOMPLETE = [
   "help",
+  "browse",
+  "open index.html",
+  "lens",
   "whoami",
   "about",
   "ls",
@@ -60,6 +75,10 @@ const ALL_AUTOCOMPLETE = [
   "email",
   "clear",
   "top",
+  "find ",
+  "where ",
+  "git show ",
+  "curl -I ",
   "open about.json",
   "open skills.ts",
   "open contact.tsx",
@@ -69,6 +88,7 @@ const ALL_AUTOCOMPLETE = [
 function resolveFileTarget(query: string): WorkspaceFileId | null {
   const q = query.trim().toLowerCase().replace(/^projects\//, "");
   if (!q) return null;
+  if (q === "browser") return "browser";
   if (q === "about" || q === "about.json") return "about";
   if (q === "skills" || q === "skills.ts") return "skills";
   if (q === "contact" || q === "contact.tsx") return "contact";
@@ -116,6 +136,8 @@ export const IdeTerminal = memo(function IdeTerminal({
     if (activeFile === "about") return "about.json";
     if (activeFile === "skills") return "skills.ts";
     if (activeFile === "contact") return "contact.tsx";
+    if (activeFile.startsWith("source:")) return activeFile.split("/").pop()!;
+    if (activeFile.startsWith("commit:")) return activeFile.split("@")[1].slice(0, 7);
     const id = activeFile.replace("project:", "");
     return allProjects.find((p) => p.id === id)?.filename ?? id;
   }, [activeFile]);
@@ -124,8 +146,24 @@ export const IdeTerminal = memo(function IdeTerminal({
     (command: string, lines: TerminalEntry["lines"]) => {
       const id = nextIdRef.current++;
       setEntries((prev) => [...prev.slice(-40), { id, command, lines }]);
+      return id;
     },
     [],
+  );
+
+  /** Prints a waiting line, then swaps in the result of a network command. */
+  const appendAsync = useCallback(
+    (command: string, waiting: string, work: () => Promise<TerminalEntry["lines"]>) => {
+      const id = appendEntry(command, [{ text: waiting, tone: "muted" }]);
+      const settle = (lines: TerminalEntry["lines"]) =>
+        setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, lines } : e)));
+      work().then(settle, (error: unknown) =>
+        settle([
+          { text: error instanceof Error ? error.message : "Command failed.", tone: "warn" },
+        ]),
+      );
+    },
+    [appendEntry],
   );
 
   const executeCommand = useCallback(
@@ -151,6 +189,13 @@ export const IdeTerminal = memo(function IdeTerminal({
           { text: "  whoami               Developer summary & education" },
           { text: "  ls                   List workspace files & projects" },
           { text: "  open <file|project>  Open a file tab in the IDE" },
+          { text: "  browse [project]     Open one of my projects, e.g. browse stylenome" },
+          { text: "  open index.html      Edit the playground page" },
+          { text: "  lens                 Inspect the playground's design tokens" },
+          { text: "  find <name>          Find files in a project's real source" },
+          { text: "  where <package>      Show where a dependency is used" },
+          { text: "  git show <hash>      Open a commit's diff" },
+          { text: "  curl -I <url>        Print a project site's response headers" },
           { text: "  skills [query]       Inspect tech stack categories" },
           { text: "  projects             List shipped projects & demos" },
           { text: "  git log [project]    Show recent repository commits" },
@@ -158,6 +203,15 @@ export const IdeTerminal = memo(function IdeTerminal({
           { text: "  top / exit           Return to top Hero section" },
           { text: "  clear                Clear terminal output" },
         ]);
+        return;
+      }
+
+      if (cmd === "browse" || cmd === "browser" || cmd === "lens" ||
+          (cmd === "open" && arg.toLowerCase() === "index.html")) {
+        if (cmd === "lens" || cmd === "open") openPlayground(cmd === "lens" ? "lens" : "source");
+        else if (arg) navigate(arg);
+        onOpenFile("browser");
+        appendEntry(trimmed, [{ text: "Opened in the IDE browser.", tone: "success" }]);
         return;
       }
 
@@ -169,6 +223,9 @@ export const IdeTerminal = memo(function IdeTerminal({
             tone: "accent",
           },
           { text: `Location: ${portfolioData.personal.location}` },
+          {
+            text: `Work: ${portfolioData.about.work.role} at ${portfolioData.about.work.company}, since ${portfolioData.about.work.start}`,
+          },
           {
             text: `Education: ${portfolioData.about.education.degree} (${portfolioData.about.education.institution})`,
           },
@@ -182,7 +239,7 @@ export const IdeTerminal = memo(function IdeTerminal({
 
       if (cmd === "ls" || cmd === "dir") {
         appendEntry(trimmed, [
-          { text: "about.json      skills.ts       contact.tsx", tone: "accent" },
+          { text: "about.json      skills.ts       contact.tsx      index.html", tone: "accent" },
           { text: "projects/", tone: "muted" },
           ...allProjects.map((p) => ({
             text: `  ${p.filename.padEnd(24)} [${p.status}]  ${p.title}`,
@@ -191,6 +248,78 @@ export const IdeTerminal = memo(function IdeTerminal({
               | "default",
           })),
         ]);
+        return;
+      }
+
+      const repoProject =
+        allProjects.find((p) => new RegExp(`^(project|source|commit):${p.id}\\b`).test(activeFile)) ??
+        allProjects.find((p) => getRepoSlug(p.id));
+
+      /** Lists real repo files matching a name; opens it when there is just one. */
+      const findFiles = (query: string, openSingle: boolean) => {
+        if (!repoProject) {
+          appendEntry(trimmed, [{ text: "No project source is available.", tone: "warn" }]);
+          return;
+        }
+        appendAsync(trimmed, `Searching ${repoProject.filename} source...`, async () => {
+          const { files } = await loadTree(repoProject.id);
+          const needle = query.toLowerCase().replace(/^\.?\//, "");
+          const exact = files.filter((f) => f.path.toLowerCase() === needle);
+          const matches = exact.length ? exact : files.filter((f) => f.path.toLowerCase().includes(needle));
+          const id = (path: string): WorkspaceFileId => `source:${repoProject.id}/${path}`;
+          if (matches.length === 0) {
+            return [{ text: `File not found: '${query}'. Run 'ls' to see workspace files.`, tone: "warn" }];
+          }
+          if (openSingle && matches.length === 1) {
+            onOpenFile(id(matches[0].path));
+            return [{ text: `Opened ${matches[0].path}`, tone: "success" }];
+          }
+          return [
+            { text: `${matches.length} matching files`, tone: "accent" },
+            ...matches.slice(0, 20).map((f) => ({ text: f.path, opens: id(f.path) })),
+            ...(matches.length > 20
+              ? [{ text: `and ${matches.length - 20} more`, tone: "muted" as const }]
+              : []),
+          ];
+        });
+      };
+
+      if (cmd === "find" && arg) {
+        findFiles(arg, false);
+        return;
+      }
+
+      if (cmd === "where" && arg && repoProject) {
+        appendAsync(trimmed, "Reading package manifests...", async () => {
+          const hits = await findDependency(repoProject.id, arg);
+          if (hits.length === 0) {
+            return [{ text: `${repoProject.title} does not depend on '${arg}'.`, tone: "warn" }];
+          }
+          return hits.slice(0, 20).map((hit) => ({
+            text: `${hit.path}  ${hit.name} ${hit.version}`,
+            opens: `source:${repoProject.id}/${hit.path}` as const,
+          }));
+        });
+        return;
+      }
+
+      if (cmd === "curl" && arg) {
+        const url = resolveInput(arg.replace(/^(-I|--head)\s+/, ""));
+        if (url.startsWith("hetul:")) {
+          appendEntry(trimmed, [{ text: "Usage: curl -I <address>", tone: "warn" }]);
+          return;
+        }
+        appendAsync(trimmed, `Requesting ${url}`, async () => {
+          const page = await inspectPage(url);
+          return [
+            { text: `HTTP ${page.status}  ${page.url}`, tone: page.status < 400 ? "success" : "warn" },
+            ...Object.entries(page.headers).map(([key, value]) => ({ text: `${key}: ${value}` })),
+            {
+              text: page.frameable ? "Opens live in the IDE browser." : `Blocks embedding (${page.blockedBy}).`,
+              tone: "accent" as const,
+            },
+          ];
+        });
         return;
       }
 
@@ -206,12 +335,7 @@ export const IdeTerminal = memo(function IdeTerminal({
         }
         const target = resolveFileTarget(arg);
         if (!target) {
-          appendEntry(trimmed, [
-            {
-              text: `File not found: '${arg}'. Run 'ls' to see available files.`,
-              tone: "warn",
-            },
-          ]);
+          findFiles(arg, true);
           return;
         }
         onOpenFile(target);
@@ -257,6 +381,21 @@ export const IdeTerminal = memo(function IdeTerminal({
         return;
       }
 
+      if (cmd === "git" && rest[0]?.toLowerCase() === "show") {
+        const sha = rest[1] ?? "";
+        const owner =
+          allProjects.find((p) => activityData[p.id]?.some((c) => c.hash === sha)) ?? repoProject;
+        if (!owner || !/^[0-9a-f]{7,40}$/i.test(sha)) {
+          appendEntry(trimmed, [
+            { text: "Usage: git show <hash>. Run 'git log' to list commits.", tone: "warn" },
+          ]);
+          return;
+        }
+        onOpenFile(`commit:${owner.id}@${sha}`);
+        appendEntry(trimmed, [{ text: `Opened commit ${sha}`, tone: "success" }]);
+        return;
+      }
+
       if (cmd === "git" && rest[0]?.toLowerCase() === "log") {
         const projQuery = rest.slice(1).join(" ");
         const targetProj = projQuery
@@ -294,7 +433,8 @@ export const IdeTerminal = memo(function IdeTerminal({
             tone: "accent",
           },
           ...commits.map((c) => ({
-            text: `  ${c.hash}  ${c.message}`,
+            text: `${c.hash}  ${c.message}`,
+            opens: `commit:${project.id}@${c.hash}` as const,
           })),
         ]);
         return;
@@ -322,6 +462,12 @@ export const IdeTerminal = memo(function IdeTerminal({
         return;
       }
 
+      const egg = runTerminalEgg(trimmed);
+      if (egg) {
+        appendEntry(trimmed, egg);
+        return;
+      }
+
       const directFile = resolveFileTarget(trimmed);
       if (directFile) {
         onOpenFile(directFile);
@@ -338,7 +484,7 @@ export const IdeTerminal = memo(function IdeTerminal({
         },
       ]);
     },
-    [activeFile, activityData, appendEntry, onOpenFile, onScrollTop],
+    [activeFile, activityData, appendAsync, appendEntry, onOpenFile, onScrollTop],
   );
 
   useEffect(() => {
@@ -412,12 +558,12 @@ export const IdeTerminal = memo(function IdeTerminal({
 
   return (
     <div className="border-t border-white/10 bg-[#070a10]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/6 bg-white/2 px-4 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-white/6 bg-white/2 px-4 py-1.5">
         <button
           type="button"
           onClick={onToggleOpen}
           aria-expanded={isOpen}
-          className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-300 transition hover:text-white"
+          className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] font-semibold text-slate-300 transition hover:text-white"
         >
           <TerminalIcon size={13} className="text-sky-400" />
           <span>Terminal</span>
@@ -427,7 +573,7 @@ export const IdeTerminal = memo(function IdeTerminal({
         </button>
 
         {isOpen && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
             {QUICK_COMMANDS.map((cmd) => (
               <button
                 key={cmd}
@@ -487,7 +633,17 @@ export const IdeTerminal = memo(function IdeTerminal({
                     }
                     style={{ whiteSpace: "pre-wrap" }}
                   >
-                    {line.text}
+                    {line.opens ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenFile(line.opens!)}
+                        className="text-left hover:text-sky-300 hover:underline focus-visible:text-sky-300 focus-visible:underline"
+                      >
+                        {line.text}
+                      </button>
+                    ) : (
+                      line.text
+                    )}
                   </div>
                 ))}
               </div>

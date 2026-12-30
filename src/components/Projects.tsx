@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/context-menu";
 import { portfolioData, type Project } from "@/data/portfolioData";
 import { useActivityData, type ActivityCommit } from "@/hooks/useActivityData";
+import { Safari } from "@/components/ui/safari";
+import { inspectPage } from "@/lib/ide/browserApi";
+import { openInBrowser } from "@/lib/ide/browserStore";
 import { ProjectArchitectureExplorer } from "@/components/ProjectArchitectureExplorer";
 
 const { categories } = portfolioData.projectsSection;
@@ -87,6 +90,35 @@ function isSelfEmbedDemo(demoUrl?: string): boolean {
   }
 }
 
+/** Where the page goes inside the Safari drawing, from its 1203 x 753 artwork. */
+const SAFARI_RATIO = "1203 / 753";
+const SAFARI_SCREEN = {
+  left: `${(1 / 1203) * 100}%`,
+  top: `${(52 / 753) * 100}%`,
+  width: `${(1200 / 1203) * 100}%`,
+  height: `${(700 / 753) * 100}%`,
+  borderRadius: "0 0 11px 11px",
+};
+const TRANSPARENT =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** Asks whether a site allows embedding, so a blocked one never shows as blank. */
+function useEmbeddable(project: Project, wake: boolean): boolean | null {
+  const [answer, setAnswer] = useState<{ url: string; embeds: boolean } | null>(null);
+  const url = project.demo ?? "";
+  const hasImage = Boolean(project.previewImage);
+  useEffect(() => {
+    if (!wake || !url) return;
+    const controller = new AbortController();
+    inspectPage(url, controller.signal)
+      .then((page) => setAnswer({ url, embeds: page.frameable }))
+      // Without an answer, a screenshot is the safe choice when there is one.
+      .catch(() => !controller.signal.aborted && setAnswer({ url, embeds: !hasImage }));
+    return () => controller.abort();
+  }, [hasImage, url, wake]);
+  return answer?.url === url ? answer.embeds : null;
+}
+
 function EmbeddedPreview({
   project,
   deferPreview = false,
@@ -128,141 +160,104 @@ function EmbeddedPreview({
 
   const hasDemoUrl = project.status === "live" && !!project.demo;
   const selfEmbedded = hasDemoUrl && isSelfEmbedDemo(project.demo);
-  const canRenderIframe =
-    hasDemoUrl &&
-    !project.previewImage &&
-    !selfEmbedded &&
-    (settledForPreview || manualOpen);
+  const wake = hasDemoUrl && !selfEmbedded && (settledForPreview || manualOpen);
+  const embeds = useEmbeddable(project, wake);
+  const showSite = wake && embeds === true;
+  const showImage = hasDemoUrl && !showSite && Boolean(project.previewImage);
   const displayUrl = hasDemoUrl
-    ? project.demo!.replace(/^https?:\/\//, "")
+    ? project.demo!.replace(/^https?:\/\//, "").replace(/\/$/, "")
     : `github.com/${project.repo?.replace("https://github.com/", "") ?? ""}`;
+  const button =
+    "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-[11px] text-slate-300 transition hover:border-white/20 hover:text-white";
 
   return (
-    <div className="overflow-hidden rounded-lg border border-white/10 bg-[#0b101b] shadow-lg shadow-black/30">
-      <div className="flex h-10 items-center justify-between gap-3 border-b border-white/8 bg-white/3 px-3">
-        <div className="flex shrink-0 items-center gap-1.5" aria-hidden>
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded border border-white/8 bg-dark-950/75 px-2.5 py-1">
-          <Globe size={12} className="shrink-0 text-slate-500" />
-          <span className="truncate font-mono text-[11px] text-slate-300">
-            {displayUrl}
-          </span>
-        </div>
-
-        {hasDemoUrl && (
-          <div className="flex shrink-0 items-center gap-1">
-            {!project.previewImage && (
-              <button
-                type="button"
-                onClick={() => setIframeKey((k) => k + 1)}
-                title="Reload preview"
-                aria-label="Reload preview"
-                className="rounded border border-white/8 bg-white/4 p-1.5 text-slate-400 transition hover:border-white/15 hover:text-white"
-              >
-                <RotateCcw size={12} />
-              </button>
-            )}
+    <div className="mx-auto" style={{ maxWidth: large ? "min(100%, 112vh)" : 420 }}>
+      <div className="relative" style={{ aspectRatio: SAFARI_RATIO }}>
+        {/* The page sits in the window's cut-out, under the drawn frame. */}
+        <div className="absolute z-[5] overflow-hidden bg-[#090d16]" style={SAFARI_SCREEN}>
+          {showSite ? (
+            <iframe
+              key={iframeKey}
+              src={project.demo}
+              className="h-full w-full border-0 bg-[#ffffff]"
+              title={`${project.title} live preview`}
+              // The site keeps its own origin, but cannot steer the portfolio.
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              loading="lazy"
+            />
+          ) : showImage ? (
             <a
               href={project.demo}
               target="_blank"
               rel="noreferrer"
-              title="Open in new tab"
-              aria-label="Open demo in new tab"
-              className="rounded border border-white/8 bg-white/4 p-1.5 text-slate-400 transition hover:border-white/15 hover:text-white"
+              aria-label={`Open ${project.title} live site`}
+              className="block h-full w-full"
             >
-              <ExternalLink size={12} />
+              <img
+                src={project.previewImage}
+                alt={`${project.title} homepage`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-top"
+              />
             </a>
-          </div>
-        )}
-      </div>
-
-      <div
-        className={`w-full bg-[#090d16] ${
-          large
-            ? "aspect-16/10 max-h-[72vh] min-h-[340px]"
-            : "aspect-16/9 max-h-[260px]"
-        }`}
-      >
-        {hasDemoUrl && project.previewImage ? (
-          <a
-            href={project.demo}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Open ${project.title} live site`}
-            className="block h-full w-full"
-          >
-            <img
-              src={project.previewImage}
-              alt={`${project.title} homepage`}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-top"
-            />
-          </a>
-        ) : canRenderIframe ? (
-          <iframe
-            key={iframeKey}
-            src={project.demo}
-            className="h-full w-full border-0 bg-slate-950"
-            title={`${project.title} live preview`}
-            loading="lazy"
-          />
-        ) : hasDemoUrl ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
-            <StatusBadge status={project.status} />
-            <p className="font-display text-lg font-semibold text-white">
-              {project.title}
-            </p>
-            <p className="max-w-md text-xs leading-6 text-slate-400">
-              {selfEmbedded
-                ? "You are currently viewing this live application."
-                : "Interactive live preview initializes automatically when entering the IDE workspace."}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {!selfEmbedded && (
-                <button
-                  type="button"
-                  onClick={() => setManualOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-md border border-sky-400/30 bg-sky-400/10 px-3.5 py-1.5 font-mono text-xs font-medium text-sky-300 transition hover:border-sky-300 hover:text-white"
-                >
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center">
+              <StatusBadge status={project.status} />
+              <p className="font-display text-lg font-semibold text-white">{project.title}</p>
+              <p className="line-clamp-3 max-w-md text-xs leading-6 text-slate-400">
+                {selfEmbedded
+                  ? "You are currently viewing this live application."
+                  : !hasDemoUrl
+                    ? project.description
+                    : wake
+                      ? `Opening ${displayUrl}`
+                      : "The live site starts when you enter the IDE."}
+              </p>
+              {hasDemoUrl && !selfEmbedded && !wake && (
+                <button type="button" onClick={() => setManualOpen(true)} className={button}>
                   Load Preview
                 </button>
               )}
-              <a
-                href={project.demo}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
-              >
-                Open Live Site <ExternalLink size={12} />
-              </a>
             </div>
-          </div>
+          )}
+        </div>
+        <Safari
+          url={displayUrl}
+          imageSrc={TRANSPARENT}
+          className="pointer-events-none absolute! inset-0 z-10"
+          aria-hidden
+        />
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+        {showSite && (
+          <button type="button" onClick={() => setIframeKey((k) => k + 1)} className={button}>
+            <RotateCcw size={12} /> Reload
+          </button>
+        )}
+        {hasDemoUrl && !selfEmbedded && (
+          <button
+            type="button"
+            onClick={() => {
+              openInBrowser(project.demo!);
+              window.dispatchEvent(new Event("ide:open-browser"));
+            }}
+            className={button}
+          >
+            <Globe size={12} /> Open in IDE browser
+          </button>
+        )}
+        {hasDemoUrl ? (
+          <a href={project.demo} target="_blank" rel="noreferrer" className={button}>
+            Open in new tab <ExternalLink size={12} />
+          </a>
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center">
-            <StatusBadge status={project.status} />
-            <p className="font-display text-lg font-semibold text-white">
-              {project.title}
-            </p>
-            <p className="max-w-md text-sm leading-6 text-slate-400">
-              {project.description}
-            </p>
-            {project.repo && (
-              <a
-                href={project.repo}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-4 py-2 text-sm font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
-              >
-                <GitBranch size={13} />
-                View on GitHub
-              </a>
-            )}
-          </div>
+          project.repo && (
+            <a href={project.repo} target="_blank" rel="noreferrer" className={button}>
+              <GitBranch size={12} /> View on GitHub
+            </a>
+          )
         )}
       </div>
     </div>
@@ -316,7 +311,7 @@ function CollapsibleArchitecture({ projectId }: { projectId: string }) {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between font-mono text-xs font-semibold uppercase tracking-widest text-slate-500 transition hover:text-slate-300"
+        className="flex w-full items-center justify-between font-mono text-xs font-semibold text-slate-500 transition hover:text-slate-300"
       >
         <span>Architecture</span>
         <ChevronRight
@@ -394,7 +389,7 @@ export const ProjectDetails = memo(function ProjectDetails({
           <button
             type="button"
             onClick={() => setActiveTab("preview")}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${activeTab === "preview"
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors max-md:min-h-10 max-md:px-3.5 ${activeTab === "preview"
               ? "bg-white/10 text-white"
               : "text-slate-400 hover:text-slate-200"
               }`}
@@ -405,7 +400,7 @@ export const ProjectDetails = memo(function ProjectDetails({
           <button
             type="button"
             onClick={() => setActiveTab("architecture")}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors ${activeTab === "architecture"
+            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 transition-colors max-md:min-h-10 max-md:px-3.5 ${activeTab === "architecture"
               ? "bg-white/10 text-white"
               : "text-slate-400 hover:text-slate-200"
               }`}
@@ -442,8 +437,8 @@ export const ProjectDetails = memo(function ProjectDetails({
             />
           ) : (
             <div className="rounded-lg border border-white/10 bg-dark-950/50 p-5">
-              <p className="mb-4 font-mono text-xs uppercase tracking-wider text-sky-400">
-                  // System Architecture Layers
+              <p className="mb-4 font-mono text-xs text-sky-400">
+                  // System architecture layers
               </p>
               {hasArchitecture ? (
                 <ProjectArchitectureExplorer projectId={project.id} />
@@ -480,11 +475,11 @@ export const ProjectDetails = memo(function ProjectDetails({
             <span>
               <span className="text-emerald-400">$</span> git log {project.id}
             </span>
-            <span className="text-slate-400">· view commits in terminal</span>
+            <span className="hidden text-slate-400 sm:inline">· view commits in terminal</span>
           </button>
         ) : (
           <div className="mt-5 rounded-lg border border-white/8 bg-dark-950/60 p-4">
-            <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mb-2.5 font-mono text-xs font-semibold text-slate-500">
               $ git log --oneline -n 3
             </p>
             <CommitLog commits={commits} isLoading={isLoading} />
@@ -497,7 +492,7 @@ export const ProjectDetails = memo(function ProjectDetails({
               href={project.demo}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-200"
+              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 max-md:min-h-11 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
             >
               Live Demo <ExternalLink size={14} />
             </a>
@@ -507,7 +502,7 @@ export const ProjectDetails = memo(function ProjectDetails({
               href={project.repo}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
+              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-4 py-2 max-md:min-h-11 text-sm font-semibold text-white transition-colors hover:border-white/20 hover:bg-white/8"
             >
               <GitBranch size={14} /> {repoLabel}
             </a>
@@ -821,7 +816,7 @@ export default function Projects({
             href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
+            className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-white/20 hover:bg-white/8"
           >
             <GitBranch size={17} />
             {portfolioData.projectsSection.viewAllReposText}

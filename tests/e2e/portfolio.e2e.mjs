@@ -311,6 +311,47 @@ async function runTests() {
       await termInput.press("Enter");
       await page.waitForSelector("text=Backend & Databases", { timeout: 5000 });
 
+      // IDE browser: blocked site -> reader view, playground, then close the tab
+      await page.route("**/api/browser/page?**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            url: "https://stylenome.site/",
+            status: 200,
+            redirected: false,
+            headers: {},
+            contentType: "text/html",
+            title: "Stylenome",
+            description: "",
+            frameable: false,
+            blockedBy: "X-Frame-Options: DENY",
+            blocks: [{ type: "text", spans: [{ text: "Reader body text" }] }],
+            truncated: false,
+          }),
+        }),
+      );
+      await termInput.fill("browse stylenome");
+      await termInput.press("Enter");
+      await page.waitForSelector("text=Reader body text", { timeout: 5000 });
+      // Focusing an input inside a 3D panel must not scroll the panel layer.
+      await page.getByLabel("Browser address").click();
+      assert.equal(
+        await page.evaluate(() =>
+          Math.max(
+            ...[...document.querySelectorAll("[data-hero-overlay] > div")].map((d) => d.scrollTop),
+          ),
+        ),
+        0,
+        "Focus scrolled a 3D panel layer",
+      );
+      await explorer.getByRole("button", { name: "index.html" }).click();
+      await page
+        .frameLocator('iframe[title="Workspace index.html"]')
+        .getByRole("heading")
+        .waitFor({ timeout: 5000 });
+      await page.getByLabel("Close Browser", { exact: true }).click();
+
       // Close a tab & verify tab switching
       await page.getByLabel("Close skills.ts").click();
       await page.getByLabel("Close skills.ts").waitFor({ state: "detached", timeout: 3000 });
