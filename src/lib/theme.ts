@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { playThemeCinema, type CinemaSide } from "@/lib/themeCinema";
+import { playThemeFade, prefersLightFx } from "@/lib/themeFade";
 import { playThemeMerge } from "@/lib/themeMerge";
 import { playCrt, playGlitch, playMatrix, playWarp } from "@/lib/themeFx";
 
@@ -62,8 +63,8 @@ export const ACCENT_SWATCHES = [
   "#38bdf8", "#22d3ee", "#34d399", "#a3e635", "#facc15", "#fb923c",
   "#f87171", "#fb7185", "#f472b6", "#c084fc", "#818cf8", "#60a5fa",
 ];
-export const BG_SWATCHES_DARK = ["#000000", "#07080b", "#0d1117", "#1a1b26", "#282a36", "#2e3440", "#1e1e2e", "#1a1033"];
-export const BG_SWATCHES_LIGHT = ["#ffffff", "#f4f7fb", "#f6f8fa", "#eff1f5", "#faf4ed", "#fdf6e3", "#eefaf3", "#fdf2f6"];
+export const BG_SWATCHES_DARK = ["#000000", "#0b0e14", "#0d1117", "#1a1b26", "#282a36", "#2e3440", "#1e1e2e", "#1a1033"];
+export const BG_SWATCHES_LIGHT = ["#ffffff", "#edf1f6", "#f6f8fa", "#eff1f5", "#faf4ed", "#fdf6e3", "#eefaf3", "#fdf2f6"];
 
 const STORAGE_KEY = "portfolio-theme";
 const CUSTOM_KEY = "portfolio-custom-theme";
@@ -161,7 +162,7 @@ function applyThemeToDom(theme: Theme, custom: CustomTheme | null = currentCusto
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    const fallback = theme === "light" ? "#f4f7fb" : "#08090c";
+    const fallback = theme === "light" ? "#edf1f6" : "#0b0e14";
     metaTheme.setAttribute("content", custom?.bg ?? fallback);
   }
 }
@@ -309,8 +310,8 @@ export function useThemeFx() {
 }
 
 const DEFAULT_COLORS: Record<Theme, { bg: string; accent: string }> = {
-  dark: { bg: "#07080b", accent: "#38bdf8" },
-  light: { bg: "#f4f7fb", accent: "#0284c7" },
+  dark: { bg: "#0b0e14", accent: "#38bdf8" },
+  light: { bg: "#edf1f6", accent: "#0284c7" },
 };
 
 const slug = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom";
@@ -352,6 +353,10 @@ function runThemeTransition(mutate: () => void, target: CustomTheme | null, targ
   const playing = !!document.querySelector('[style*="view-transition-name: theme-fx"]');
   if (!("startViewTransition" in document) || reduce || playing) {
     mutate();
+    return;
+  }
+  if (prefersLightFx()) {
+    playThemeFade(mutate, to);
     return;
   }
   switch (fx) {

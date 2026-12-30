@@ -4,6 +4,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { format, parseISO } from "date-fns"
 
 import { cn } from "@/lib/utils"
+import { useMediaQuery } from "@/hooks/useMediaQuery"
+import { Skyline } from "@/components/ui/skyline"
 import type { Activity } from "@/components/ui/contribution-graph"
 import {
   ContributionGraph,
@@ -18,6 +20,8 @@ interface GitHubContributionsProps {
   username: string
   githubProfileUrl: string
   className?: string
+  /** "skyline" draws the days as buildings instead of the flat calendar. */
+  variant?: "calendar" | "skyline"
 }
 
 const CACHE_KEY_PREFIX = "github-contributions-"
@@ -96,7 +100,9 @@ export const GitHubContributions = memo(function GitHubContributions({
   username,
   githubProfileUrl,
   className,
+  variant = "calendar",
 }: GitHubContributionsProps) {
+  const compact = useMediaQuery("(max-width: 639px)")
   const [data, setData] = useState<Activity[]>(() => memoryCache.get(username)?.contributions ?? [])
   const [loading, setLoading] = useState(() => !memoryCache.has(username))
   const [error, setError] = useState<string | null>(null)
@@ -120,7 +126,7 @@ export const GitHubContributions = memo(function GitHubContributions({
       } catch (err: unknown) {
         if (active) {
           console.error(err)
-          setError(err instanceof Error ? err.message : "Something went wrong")
+          setError(err instanceof Error ? err.message : "Could not load contributions")
         }
       } finally {
         if (active) {
@@ -138,12 +144,15 @@ export const GitHubContributions = memo(function GitHubContributions({
 
   const lastYearContributions = useMemo(() => {
     if (data.length === 0) return []
-    const sorted = [...data].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    // The API pads the current year with empty days that have not happened yet.
+    const today = format(new Date(), "yyyy-MM-dd")
+    const sorted = data.filter((day) => day.date <= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
     return sorted.slice(-371) // roughly 53 weeks
   }, [data])
 
   const handleMouseOver = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as Element | null
+    const element = event.target as Element | null
+    const target = element?.closest("[data-date]") ?? element
     if (!target || target === lastTargetRef.current) return
     const date = target.getAttribute("data-date")
     if (!date) {
@@ -172,6 +181,21 @@ export const GitHubContributions = memo(function GitHubContributions({
     setHoveredCell(null)
   }, [])
 
+  const tooltip = hoveredCell && (
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute top-0 left-0 z-50 rounded-md border border-white/10 bg-dark-900/95 px-3 py-1.5 font-sans text-xs whitespace-nowrap text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-8px_rgba(0,0,0,0.75)]"
+            style={{
+              transform: `translate3d(${hoveredCell.x}px, ${hoveredCell.y}px, 0) translate(-50%, -100%)`,
+            }}
+          >
+            <p>
+              {hoveredCell.count} contribution{hoveredCell.count !== 1 ? "s" : ""}{" "}
+              on {formatContributionDate(hoveredCell.date)}
+            </p>
+          </div>
+  )
+
   if (loading) {
     return <GitHubContributionsFallback />
   }
@@ -189,6 +213,16 @@ export const GitHubContributions = memo(function GitHubContributions({
           GitHub
         </a>
         .
+      </div>
+    )
+  }
+
+  if (variant === "skyline") {
+    // A year of days is unreadable on a phone, so it shows the last five months.
+    const shown = compact ? lastYearContributions.slice(-154) : lastYearContributions
+    return (
+      <div className={cn("relative pt-10 text-slate-400", className)}>
+        <Skyline key={compact ? "compact" : "full"} data={shown} period={compact ? "five months" : "year"} />
       </div>
     )
   }
@@ -221,20 +255,7 @@ export const GitHubContributions = memo(function GitHubContributions({
           )}
         </ContributionGraphCalendar>
 
-        {hoveredCell && (
-          <div
-            role="tooltip"
-            className="pointer-events-none absolute top-0 left-0 z-50 rounded-md border border-white/10 bg-dark-900/95 px-3 py-1.5 font-sans text-xs whitespace-nowrap text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-8px_rgba(0,0,0,0.75)]"
-            style={{
-              transform: `translate3d(${hoveredCell.x}px, ${hoveredCell.y}px, 0) translate(-50%, -100%)`,
-            }}
-          >
-            <p>
-              {hoveredCell.count} contribution{hoveredCell.count !== 1 ? "s" : ""}{" "}
-              on {formatContributionDate(hoveredCell.date)}
-            </p>
-          </div>
-        )}
+        {tooltip}
       </div>
 
       <ContributionGraphFooter className="px-2 mt-2 text-xs">

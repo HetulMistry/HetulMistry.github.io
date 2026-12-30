@@ -84,7 +84,12 @@ export function LazySection({
   }, [id, rootMargin, shouldLoad]);
 
   return (
-    <section ref={sectionRef} id={id} className={className}>
+    <section
+      ref={sectionRef}
+      id={id}
+      className={className}
+      data-waiting={!shouldLoad || undefined}
+    >
       {shouldLoad ? (
         <Suspense fallback={fallback}>{children}</Suspense>
       ) : (

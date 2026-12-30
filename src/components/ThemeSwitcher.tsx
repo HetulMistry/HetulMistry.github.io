@@ -103,7 +103,7 @@ interface ThemeControlsProps {
 const SIZES = {
   sm: { box: "h-7 w-7", icon: 14 },
   md: { box: "h-9 w-9", icon: 17 },
-  lg: { box: "h-9 w-9", icon: 19 },
+  lg: { box: "h-10 w-10", icon: 19 },
 } as const;
 
 export function ThemeControls({ size = "md", className = "" }: ThemeControlsProps) {
@@ -111,10 +111,10 @@ export function ThemeControls({ size = "md", className = "" }: ThemeControlsProp
   const open = useThemePanelOpen();
   const s = SIZES[size];
   const label = isLight ? "Switch to dark theme" : "Switch to light theme";
-  const btn = `relative inline-flex ${s.box} items-center justify-center rounded-md border border-white/10 bg-white/4 text-slate-300 transition hover:border-sky-400/35 hover:bg-white/8 hover:text-white active:scale-90`;
+  const btn = `relative key ${s.box}`;
 
   return (
-    <div className={`inline-flex items-center gap-1 ${className}`}>
+    <div className={`inline-flex items-center gap-2 ${className}`}>
       <button
         type="button"
         onClick={() => toggleThemeAnimated()}
@@ -136,7 +136,7 @@ export function ThemeControls({ size = "md", className = "" }: ThemeControlsProp
         <Palette size={s.icon - 3} />
         {customTheme && (
           <span
-            className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[#07080b]"
+            className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[#0b0e14]"
             style={{ background: customTheme.accent }}
           />
         )}
@@ -198,8 +198,8 @@ function ThemeToast() {
 /* ------------------------------------------------------------------------------------ */
 
 const DEFAULTS: Record<Theme, { accent: string; bg: string }> = {
-  dark: { accent: "#38bdf8", bg: "#07080b" },
-  light: { accent: "#0284c7", bg: "#f4f7fb" },
+  dark: { accent: "#38bdf8", bg: "#0b0e14" },
+  light: { accent: "#0284c7", bg: "#edf1f6" },
 };
 
 const BUILTINS: CustomTheme[] = [
@@ -207,7 +207,7 @@ const BUILTINS: CustomTheme[] = [
   { id: "light", name: "Default Light", base: "light", ...DEFAULTS.light },
 ];
 
-const SECTION = "mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500";
+const SECTION = "mb-2 font-mono text-[10px] text-slate-500";
 const CHIP =
   "rounded-md border px-2 py-1 font-mono text-[11px] transition";
 const chipState = (active: boolean) =>
@@ -371,7 +371,7 @@ function ThemePanel() {
             {/* presets */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                <p className="font-mono text-[10px] text-slate-500">
                   presets · {presets.length}
                 </p>
                 <div className="flex gap-1" role="group" aria-label="Preset filter">
@@ -551,8 +551,8 @@ function ThemePanel() {
               </div>
             </div>
 
-            {/* transition */}
-            <div>
+            {/* transition: touch screens always use the light one in lib/themeFade.ts */}
+            <div className="pointer-coarse:hidden">
               <p className={SECTION}>transition</p>
               <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Transition style">
                 {THEME_FX_LIST.map(({ id, label }) => (
@@ -563,7 +563,7 @@ function ThemePanel() {
                     aria-pressed={fx === id}
                     className={`${CHIP} ${chipState(fx === id)}`}
                   >
-                    {id === "shuffle" ? "🎲 shuffle" : label}
+                    {label}
                   </button>
                 ))}
               </div>

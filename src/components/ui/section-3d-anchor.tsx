@@ -41,7 +41,7 @@ export function Section3DAnchor({
       onMouseLeave={() => emitSection3D(section, "leave")}
       onClick={() => emitSection3D(section, "click")}
       aria-label={`${label} interactive 3D element`}
-      className={`group relative hidden cursor-pointer items-end justify-center rounded-xl border border-white/6 bg-white/1.5 transition hover:border-white/15 hover:bg-white/3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/50 lg:flex ${className}`}
+      className={`group relative hidden cursor-pointer items-end justify-center rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-400/50 lg:flex ${className}`}
     >
       {/* Subtle schematic fallback shown only when 3D canvas is inactive */}
       <div
@@ -82,15 +82,11 @@ export function Section3DAnchor({
         {section === "contact" && (
           <div className="flex items-center gap-3 pb-4">
             <span className="h-12 w-3 rounded-sm border border-sky-400/50 bg-transparent" />
-            <span className="h-3 w-3 rotate-45 rounded-xs border border-sky-400 bg-sky-400/30 shadow-[0_0_12px_rgba(56,189,248,0.65)]" />
+            <span className="h-3 w-3 rotate-45 rounded-xs border border-sky-400 bg-sky-400/30" />
             <span className="h-12 w-3 rounded-sm border border-sky-400/50 bg-transparent" />
           </div>
         )}
       </div>
-
-      <span className="relative z-10 mb-1.5 rounded border border-white/10 bg-[#08090C]/92 px-2 py-0.5 font-mono text-[10px] text-slate-400 opacity-75 transition-opacity duration-150 group-hover:text-slate-200 group-hover:opacity-100">
-        {label}
-      </span>
     </button>
   );
 }

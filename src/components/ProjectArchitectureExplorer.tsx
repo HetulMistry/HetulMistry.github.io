@@ -45,7 +45,7 @@ export function ProjectArchitectureExplorer({
   if (!project?.architecture) return null;
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
       {layerOrder.map((layer) => {
         const entries = project.architecture?.[layer];
         if (!entries || entries.length === 0) return null;
@@ -53,26 +53,20 @@ export function ProjectArchitectureExplorer({
         const Icon = layerMeta[layer].icon;
 
         return (
-          <div key={layer} className="surface-card rounded-lg p-4">
+          <div key={layer} className="border-t border-white/8 pt-3">
             <div className="mb-2.5 flex items-center gap-2 text-slate-200">
-              <Icon size={15} className="text-sky-300" />
-              <h4 className="font-mono text-xs font-semibold uppercase tracking-wider">
+              <Icon size={15} className="text-slate-400" />
+              <h4 className="font-mono text-xs font-semibold">
                 {layerMeta[layer].label}
               </h4>
             </div>
-            <div className="space-y-1.5">
+            <ul className="space-y-1.5">
               {entries.map((entry) => (
-                <div
-                  key={entry}
-                  className="flex items-center gap-2 rounded-md border border-white/5 bg-white/2 px-2.5 py-1.5"
-                >
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
-                  <span className="font-mono text-xs text-slate-300">
-                    {entry}
-                  </span>
-                </div>
+                <li key={entry} className="font-mono text-xs text-slate-300">
+                  {entry}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         );
       })}

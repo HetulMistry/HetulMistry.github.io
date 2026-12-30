@@ -160,7 +160,7 @@ export function RuntimeWorld({
 
   return (
     <>
-      <color attach="background" args={[customTheme?.bg ?? (isLight ? "#eef2f7" : "#08090C")]} />
+      <color attach="background" args={[customTheme?.bg ?? (isLight ? "#eef2f7" : "#0b0e14")]} />
 
       <RuntimeEnvironment theme={theme} />
 

@@ -1,10 +1,11 @@
+import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Copy,
   Cpu,
   FileCode2,
-  FileText,
   FileJson,
+  FileText,
   FolderGit2,
   Mail,
   Moon,
@@ -16,34 +17,106 @@ import {
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import type { WorkspaceFileId } from "@/components/IdeTerminal";
 import { portfolioData } from "@/data/portfolioData";
+import { rankGroups, type Rankable } from "@/lib/commandRank";
+import { TERMINAL_KEYS } from "@/lib/shortcuts";
 import { setThemePanelOpen, toggleThemeAnimated, useTheme } from "@/lib/theme";
 import {
   CommandDialog,
-  CommandEmpty,
   CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command";
+
+const { personal } = portfolioData;
 
 const allProjects = portfolioData.projectsSection.categories.flatMap(
   (category) => category.projects,
 );
 
+const TERMINAL_COMMANDS = [
+  { command: "whoami", hint: "Print a short profile" },
+  { command: "skills", hint: "List the tech stack" },
+  { command: "git log", hint: "Show recent commits" },
+  { command: "help", hint: "List every command" },
+];
+
 function getProjectFileIcon(filename: string) {
-  if (filename.endsWith(".tsx")) {
-    return <FileCode2 className="text-sky-400!" />;
-  }
-  if (filename.endsWith(".ts")) {
-    return <FileCode2 className="text-indigo-400!" />;
-  }
-  if (filename.endsWith(".js")) {
-    return <FileCode2 className="text-amber-400!" />;
-  }
-  return <FileText className="text-emerald-400!" />;
+  if (filename.endsWith(".tsx")) return <FileCode2 className="text-sky-400" />;
+  if (filename.endsWith(".ts")) return <FileCode2 className="text-indigo-400" />;
+  if (filename.endsWith(".js")) return <FileCode2 className="text-amber-400" />;
+  return <FileText className="text-emerald-400" />;
+}
+
+interface PaletteRow extends Rankable {
+  icon: ReactNode;
+  /** File names and shell commands are set in the code face. */
+  code?: boolean;
+  /** Leaves the site in a new tab. */
+  external?: boolean;
+  shortcut?: string;
+  status?: string;
+  onSelect: () => void;
+}
+
+interface PaletteGroup {
+  heading: string;
+  rows: PaletteRow[];
+}
+
+/** Lives inside the dialog, so the search starts empty every time it opens. */
+function PaletteBody({ groups }: { groups: PaletteGroup[] }) {
+  const [search, setSearch] = useState("");
+  const visible = rankGroups<PaletteRow, PaletteGroup>(groups, search);
+
+  return (
+    <>
+      <CommandInput
+        value={search}
+        onValueChange={setSearch}
+        placeholder="Search or jump to"
+      />
+      <CommandList>
+        {visible.length === 0 && (
+          <p
+            role="status"
+            className="px-6 py-10 text-center text-sm text-pretty text-(--menu-dim)"
+          >
+            Nothing matches “{search.trim()}”. Try a section, a file name or a
+            terminal command.
+          </p>
+        )}
+        {visible.map(({ heading, rows }) => (
+          <CommandGroup key={heading} heading={heading}>
+            {rows.map(({ icon, label, hint, code, external, shortcut, status, onSelect }) => (
+              <CommandItem key={label} value={label} onSelect={onSelect}>
+                {icon}
+                <span
+                  className={`shrink-0 ${code ? "font-mono text-[13px]" : "font-medium"}`}
+                >
+                  {label}
+                </span>
+                {hint && (
+                  <span className="min-w-0 truncate text-[13px] text-(--menu-dim)">
+                    {hint}
+                  </span>
+                )}
+                {status && (
+                  <span className="ml-auto shrink-0 text-xs text-(--menu-dim)">
+                    {status}
+                  </span>
+                )}
+                {shortcut && <CommandShortcut>{shortcut}</CommandShortcut>}
+                {external && <ArrowUpRight className="ml-auto size-3.5" />}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </>
+  );
 }
 
 interface CommandPaletteModalProps {
@@ -64,265 +137,170 @@ export default function CommandPaletteModal({
   onRunTerminalCommand,
 }: CommandPaletteModalProps) {
   const { isLight } = useTheme();
-  const run = (fn: () => void) => {
+
+  /** Closes the palette, then does the thing. */
+  const run = (action: () => void) => () => {
     onOpenChange(false);
-    fn();
+    action();
   };
+  const goTo = (id: string) => run(() => onNavigateSection(id));
+  const openFile = (fileId: WorkspaceFileId) =>
+    run(() => {
+      onOpenFileInIDE(fileId);
+      onNavigateSection("projects");
+    });
+  const openLink = (url: string) =>
+    run(() => window.open(url, "_blank", "noopener"));
+
+  const groups: PaletteGroup[] = [
+    {
+      heading: "Go to",
+      rows: [
+        {
+          icon: <FolderGit2 />,
+          label: "Projects",
+          hint: "The IDE, with files and a terminal",
+          onSelect: goTo("projects"),
+        },
+        {
+          icon: <User />,
+          label: "About",
+          hint: "Profile and commit history",
+          onSelect: goTo("about"),
+        },
+        {
+          icon: <Cpu />,
+          label: "Skills",
+          hint: "Stack and tooling",
+          onSelect: goTo("skills"),
+        },
+        {
+          icon: <Mail />,
+          label: "Contact",
+          hint: "Email and socials",
+          onSelect: goTo("contact"),
+        },
+      ],
+    },
+    {
+      heading: "Files",
+      rows: [
+        ...allProjects.map((project) => ({
+          code: true,
+          icon: getProjectFileIcon(project.filename),
+          label: project.filename,
+          hint: project.title,
+          status:
+            project.status === "live"
+              ? "Live"
+              : project.status === "working"
+                ? "In progress"
+                : "Soon",
+          onSelect: openFile(`project:${project.id}`),
+        })),
+        {
+          code: true,
+          icon: <FileJson className="text-amber-400" />,
+          label: "about.json",
+          hint: "Profile",
+          onSelect: openFile("about"),
+        },
+        {
+          code: true,
+          icon: <Cpu className="text-purple-400" />,
+          label: "skills.ts",
+          hint: "Stack",
+          onSelect: openFile("skills"),
+        },
+        {
+          code: true,
+          icon: <Mail className="text-emerald-400" />,
+          label: "contact.tsx",
+          hint: "Email and links",
+          onSelect: openFile("contact"),
+        },
+      ],
+    },
+    {
+      heading: "Terminal",
+      rows: [
+        {
+          icon: <TerminalIcon />,
+          label: "Toggle the terminal",
+          shortcut: TERMINAL_KEYS,
+          onSelect: run(() => {
+            onToggleTerminal();
+            onNavigateSection("projects");
+          }),
+        },
+        ...TERMINAL_COMMANDS.map(({ command, hint }) => ({
+          code: true,
+          icon: <TerminalIcon />,
+          label: `$ ${command}`,
+          hint,
+          onSelect: run(() => onRunTerminalCommand(command)),
+        })),
+      ],
+    },
+    {
+      heading: "Theme",
+      rows: [
+        {
+          icon: isLight ? <Moon /> : <Sun />,
+          label: isLight ? "Switch to dark" : "Switch to light",
+          hint: "Change the theme",
+          onSelect: run(toggleThemeAnimated),
+        },
+        {
+          icon: <Palette />,
+          label: "Customize theme",
+          hint: "Presets, colors and transitions",
+          onSelect: run(() => setThemePanelOpen(true)),
+        },
+      ],
+    },
+    {
+      heading: "Elsewhere",
+      rows: [
+        {
+          icon: <Copy />,
+          label: "Copy email",
+          hint: personal.email,
+          onSelect: run(() => void navigator.clipboard.writeText(personal.email)),
+        },
+        {
+          external: true,
+          icon: <FaGithub />,
+          label: "GitHub",
+          onSelect: openLink(personal.githubProfileUrl),
+        },
+        {
+          external: true,
+          icon: <FaLinkedin />,
+          label: "LinkedIn",
+          onSelect: openLink(personal.linkedinUrl),
+        },
+      ],
+    },
+  ];
 
   return (
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Command Palette"
-      description="Navigate sections, open files in the IDE showcase, run terminal commands, or open links."
+      description="Go to a section, open a file in the IDE, run a terminal command, or open a link."
     >
-      <CommandInput placeholder="Search sections, IDE files, or terminal commands..." />
-      <CommandList>
-        <CommandEmpty>No matching commands or files.</CommandEmpty>
-
-        <CommandGroup heading="Navigate Sections">
-          <CommandItem onSelect={() => run(() => onNavigateSection("about"))}>
-            <User />
-            <span>About</span>
-            <span className="truncate text-xs text-slate-500">
-              Developer profile &amp; commit graph
-            </span>
-            <CommandShortcut>#about</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => onNavigateSection("skills"))}>
-            <Cpu />
-            <span>Skills</span>
-            <span className="truncate text-xs text-slate-500">
-              Stack &amp; tooling
-            </span>
-            <CommandShortcut>#skills</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => onNavigateSection("projects"))}>
-            <FolderGit2 />
-            <span>IDE Showcase</span>
-            <span className="truncate text-xs text-slate-500">
-              Workspace explorer &amp; terminal
-            </span>
-            <CommandShortcut>#projects</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => onNavigateSection("contact"))}>
-            <Mail />
-            <span>Contact</span>
-            <span className="truncate text-xs text-slate-500">
-              Socials &amp; email
-            </span>
-            <CommandShortcut>#contact</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Open in IDE Showcase">
-          <CommandItem
-            onSelect={() =>
-              run(() => {
-                onOpenFileInIDE("about");
-                onNavigateSection("projects");
-              })
-            }
-          >
-            <FileJson className="text-amber-400!" />
-            <span className="font-mono text-xs text-amber-300">
-              about.json
-            </span>
-            <span className="truncate text-slate-400">
-              Open profile in IDE
-            </span>
-          </CommandItem>
-          <CommandItem
-            onSelect={() =>
-              run(() => {
-                onOpenFileInIDE("skills");
-                onNavigateSection("projects");
-              })
-            }
-          >
-            <Cpu className="text-purple-400!" />
-            <span className="font-mono text-xs text-purple-300">
-              skills.ts
-            </span>
-            <span className="truncate text-slate-400">
-              Open stack in IDE
-            </span>
-          </CommandItem>
-          {allProjects.map((project) => (
-            <CommandItem
-              key={project.id}
-              onSelect={() =>
-                run(() => {
-                  onOpenFileInIDE(`project:${project.id}`);
-                  onNavigateSection("projects");
-                })
-              }
-            >
-              {getProjectFileIcon(project.filename)}
-              <span className="font-mono text-xs text-sky-400">
-                {project.filename}
-              </span>
-              <span className="truncate text-slate-300">
-                {project.title}
-              </span>
-              <CommandShortcut>
-                {project.status === "live"
-                  ? "live"
-                  : project.status === "working"
-                    ? "active"
-                    : "soon"}
-              </CommandShortcut>
-            </CommandItem>
-          ))}
-          <CommandItem
-            onSelect={() =>
-              run(() => {
-                onOpenFileInIDE("contact");
-                onNavigateSection("projects");
-              })
-            }
-          >
-            <Mail className="text-emerald-400!" />
-            <span className="font-mono text-xs text-emerald-300">
-              contact.tsx
-            </span>
-            <span className="truncate text-slate-400">
-              Open contact in IDE
-            </span>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Terminal Commands">
-          <CommandItem
-            onSelect={() =>
-              run(() => {
-                onToggleTerminal();
-                onNavigateSection("projects");
-              })
-            }
-          >
-            <TerminalIcon />
-            <span>Toggle IDE Terminal</span>
-            <CommandShortcut>^`</CommandShortcut>
-          </CommandItem>
-          <CommandItem
-            onSelect={() => run(() => onRunTerminalCommand("whoami"))}
-          >
-            <TerminalIcon className="text-emerald-400!" />
-            <span className="font-mono text-xs">$ whoami</span>
-            <span className="truncate text-xs text-slate-500">
-              Print developer summary
-            </span>
-          </CommandItem>
-          <CommandItem
-            onSelect={() => run(() => onRunTerminalCommand("skills"))}
-          >
-            <TerminalIcon className="text-purple-400!" />
-            <span className="font-mono text-xs">$ skills</span>
-            <span className="truncate text-xs text-slate-500">
-              List tech stack in terminal
-            </span>
-          </CommandItem>
-          <CommandItem
-            onSelect={() => run(() => onRunTerminalCommand("git log"))}
-          >
-            <TerminalIcon className="text-sky-400!" />
-            <span className="font-mono text-xs">$ git log</span>
-            <span className="truncate text-xs text-slate-500">
-              Show recent repo commits
-            </span>
-          </CommandItem>
-          <CommandItem
-            onSelect={() => run(() => onRunTerminalCommand("help"))}
-          >
-            <TerminalIcon className="text-slate-400!" />
-            <span className="font-mono text-xs">$ help</span>
-            <span className="truncate text-xs text-slate-500">
-              List all shell commands
-            </span>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Appearance">
-          <CommandItem onSelect={() => run(() => toggleThemeAnimated())}>
-            {isLight ? (
-              <Moon className="text-sky-600!" />
-            ) : (
-              <Sun className="text-amber-300!" />
-            )}
-            <span>
-              {isLight ? "Switch to Dark Theme" : "Switch to Light Theme"}
-            </span>
-            <CommandShortcut>{isLight ? "dark" : "light"}</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => setThemePanelOpen(true))}>
-            <Palette className="text-sky-400!" />
-            <span>Customize Theme…</span>
-            <CommandShortcut>theme.json</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Links">
-          <CommandItem
-            onSelect={() =>
-              run(() =>
-                window.open(
-                  portfolioData.personal.githubProfileUrl,
-                  "_blank",
-                ),
-              )
-            }
-          >
-            <FaGithub />
-            <span>Open GitHub</span>
-            <ArrowUpRight className="ml-auto size-3.5 text-slate-500" />
-          </CommandItem>
-          <CommandItem
-            onSelect={() =>
-              run(() =>
-                window.open(
-                  portfolioData.personal.linkedinUrl,
-                  "_blank",
-                ),
-              )
-            }
-          >
-            <FaLinkedin />
-            <span>Open LinkedIn</span>
-            <ArrowUpRight className="ml-auto size-3.5 text-slate-500" />
-          </CommandItem>
-          <CommandItem
-            onSelect={() =>
-              run(() =>
-                navigator.clipboard.writeText(portfolioData.personal.email),
-              )
-            }
-          >
-            <Copy />
-            <span>Copy email</span>
-            <span className="truncate font-mono text-xs text-slate-500">
-              {portfolioData.personal.email}
-            </span>
-            <CommandShortcut>copy</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-      </CommandList>
+      <PaletteBody groups={groups} />
       <CommandFooter>
-        <div className="flex items-center gap-3">
-          <span>↑↓ navigate</span>
-          <span>↵ select</span>
-          <span>esc close</span>
-        </div>
-        <span className="text-sky-400/80">
-          ~/{portfolioData.personal.githubUsername}
+        <span className="flex items-center gap-1.5">
+          <kbd className="keycap">↑</kbd>
+          <kbd className="keycap">↓</kbd>
+          Move
+        </span>
+        <span className="flex items-center gap-1.5">
+          <kbd className="keycap">↵</kbd>
+          Open
         </span>
       </CommandFooter>
     </CommandDialog>

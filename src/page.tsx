@@ -2,19 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { getPerfTier } from "@/lib/perfTier";
 import { hasHardwareWebGL } from "@/lib/webglSupport";
 import { useLocation } from "react-router-dom";
-import {
-  ArrowUp,
-  ArrowUpRight,
-  Copy,
-  Cpu,
-  FolderGit2,
-  Mail,
-  Moon,
-  Search,
-  Sun,
-  Terminal as TerminalIcon,
-  User,
-} from "lucide-react";
+import { ArrowUpRight, FolderGit2 } from "lucide-react";
 import Hero from "@/components/Hero";
 import type {
   TerminalCommandRequest,
@@ -23,20 +11,15 @@ import type {
 import Navbar from "@/components/Navbar";
 import { portfolioData } from "@/data/portfolioData";
 import { HOME_TITLE, findSeoRouteByPath } from "@/data/seoRoutes";
-import { toggleTheme, useTheme } from "@/lib/theme";
 import { resolveIdeSize, useIdeSize, useViewportSize } from "@/lib/ideSize";
 import { IdeResizeHandles } from "@/components/IdeResizeHandles";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuShortcut,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+import { PageContextMenu } from "@/components/PageContextMenu";
 import { LazySection } from "@/components/ui/LazySection";
-import { revealPortfolioSection } from "@/lib/section-reveal";
+import {
+  cancelSectionScroll,
+  revealPortfolioSection,
+  smoothScrollToSection,
+} from "@/lib/section-reveal";
 import {
   AboutSkeleton,
   ContactSkeleton,
@@ -68,9 +51,25 @@ const SectionDivider = () => (
   </div>
 );
 
+const NAV_HEIGHT = 80;
+const STATUS_HEIGHT = 32;
+
 function scrollToSection(id: string) {
+  cancelSectionScroll();
   revealPortfolioSection(id);
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const slot = id === "projects" ? document.getElementById("projects-ide-slot") : null;
+  const below = slot ? slot.getBoundingClientRect() : null;
+  const section = document.getElementById(id)?.getBoundingClientRect();
+  if (below && section && below.bottom - section.top > window.innerHeight - STATUS_HEIGHT) {
+    // On short windows the heading would push the terminal off the screen.
+    const room = Math.max(0, window.innerHeight - NAV_HEIGHT - STATUS_HEIGHT - below.height) / 2;
+    window.scrollTo({
+      top: window.scrollY + below.top - NAV_HEIGHT - room,
+      behavior: "smooth",
+    });
+    return;
+  }
+  smoothScrollToSection(id);
 }
 
 const allProjects = portfolioData.projectsSection.categories.flatMap(
@@ -102,7 +101,6 @@ export default function Portfolio() {
 
   const paletteOpen = activeOverlay === "palette";
   const location = useLocation();
-  const { isLight } = useTheme();
   const ideSize = useIdeSize();
   const { vw, vh } = useViewportSize();
   const resolved = resolveIdeSize(ideSize, vw, vh);
@@ -119,16 +117,12 @@ export default function Portfolio() {
 
   const closeTabInIDE = useCallback(
     (fileId: WorkspaceFileId) => {
-      setOpenTabs((prev) => {
-        if (prev.length <= 1) return prev;
-        const next = prev.filter((id) => id !== fileId);
-        if (activeFile === fileId) {
-          queueMicrotask(() => setActiveFile(next[next.length - 1]));
-        }
-        return next;
-      });
+      if (openTabs.length <= 1) return;
+      const next = openTabs.filter((id) => id !== fileId);
+      if (activeFile === fileId) setActiveFile(next[next.length - 1]);
+      setOpenTabs(next);
     },
-    [activeFile],
+    [activeFile, openTabs],
   );
 
   const runTerminalCommand = useCallback((command: string) => {
@@ -193,7 +187,7 @@ export default function Portfolio() {
     const element = document.getElementById(targetId);
     if (element) {
       const timer = setTimeout(() => {
-        element.scrollIntoView({ behavior: "smooth" });
+        scrollToSection(targetId);
       }, 100);
       return () => clearTimeout(timer);
     }
@@ -205,7 +199,7 @@ export default function Portfolio() {
       if (el) {
         clearInterval(interval);
         setTimeout(() => {
-          el.scrollIntoView({ behavior: "smooth" });
+          scrollToSection(targetId);
         }, 100);
       }
       attempts++;
@@ -343,216 +337,159 @@ export default function Portfolio() {
   );
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <div
-          className={`relative min-h-screen ${show3DHero ? "runtime-3d-on" : "runtime-3d-off"
+    <PageContextMenu
+      terminalOpen={terminalOpen}
+      onOpenPalette={openPalette}
+      onToggleTerminal={handleNavbarToggleTerminal}
+      onNavigateSection={scrollToSection}
+    >
+      <div
+        className={`relative min-h-screen ${show3DHero ? "runtime-3d-on" : "runtime-3d-off"
+          }`}
+      >
+        {show3DHero && runtimeMounted && (
+          <Suspense fallback={null}>
+            <RuntimeCanvas
+              reducedMotion={reducedMotion}
+              ideProps={ideProps}
+              onClickPanel={handleClickPanel}
+              onContextLost={handleContextLost}
+              onReady={handleRuntimeReady}
+            />
+          </Suspense>
+        )}
+
+        {paletteMounted && (
+          <Suspense fallback={null}>
+            <CommandPaletteModal
+              open={paletteOpen}
+              onOpenChange={(open) =>
+                setActiveOverlay(open ? "palette" : null)
+              }
+              onNavigateSection={scrollToSection}
+              onOpenFileInIDE={openFileInIDE}
+              onToggleTerminal={handleToggleTerminal}
+              onRunTerminalCommand={runTerminalCommand}
+            />
+          </Suspense>
+        )}
+
+        <Navbar
+          mobileOpen={activeOverlay === "mobile-menu"}
+          onMobileOpenChange={handleMobileOpenChange}
+          onSearchClick={openPalette}
+          onToggleTerminal={handleNavbarToggleTerminal}
+        />
+
+        <main
+          className={`relative min-h-screen overflow-x-clip ${show3DHero ? "pointer-events-none" : ""
             }`}
         >
-          {show3DHero && runtimeMounted && (
-            <Suspense fallback={null}>
-              <RuntimeCanvas
-                reducedMotion={reducedMotion}
-                ideProps={ideProps}
-                onClickPanel={handleClickPanel}
-                onContextLost={handleContextLost}
-                onReady={handleRuntimeReady}
-              />
-            </Suspense>
-          )}
-
-          {paletteMounted && (
-            <Suspense fallback={null}>
-              <CommandPaletteModal
-                open={paletteOpen}
-                onOpenChange={(open) =>
-                  setActiveOverlay(open ? "palette" : null)
-                }
-                onNavigateSection={scrollToSection}
-                onOpenFileInIDE={openFileInIDE}
-                onToggleTerminal={handleToggleTerminal}
-                onRunTerminalCommand={runTerminalCommand}
-              />
-            </Suspense>
-          )}
-
-          <Navbar
-            mobileOpen={activeOverlay === "mobile-menu"}
-            onMobileOpenChange={handleMobileOpenChange}
-            onSearchClick={openPalette}
-            onToggleTerminal={handleNavbarToggleTerminal}
+          <Hero
+            canRenderScene={show3DHero}
+            runtimeReady={runtimeReady}
+            onInspectNextSection={handleInspectNextSection}
           />
 
-          <main
-            className={`relative min-h-screen overflow-x-hidden ${show3DHero ? "pointer-events-none" : ""
-              }`}
-          >
-            <Hero
-              canRenderScene={show3DHero}
-              runtimeReady={runtimeReady}
-              onInspectNextSection={handleInspectNextSection}
-            />
+          {show3DHero ? (
+            <section
+              id="projects"
+              aria-label="Workspace & IDE Showcase"
+              className="section-shell pointer-events-none"
+            >
+              <div className="mx-auto max-w-7xl px-6">
+                <div className="section-heading pointer-events-auto relative z-20 mb-14! [&_h2]:text-[clamp(2.5rem,4.8vw,4.5rem)]">
+                  <span className="section-kicker">
+                    // {portfolioData.projectsSection.title}
+                  </span>
+                  <h2>{portfolioData.projectsSection.subtitle}</h2>
+                  <p>{portfolioData.projectsSection.description}</p>
+                </div>
 
-            {show3DHero ? (
-              <section
-                id="projects"
-                aria-label="Workspace & IDE Showcase"
-                className="section-shell pointer-events-none"
-              >
-                <div className="mx-auto max-w-7xl px-6">
-                  <div className="section-heading pointer-events-auto relative z-20 mb-6!">
-                    <span className="section-kicker">
-                      // {portfolioData.projectsSection.title}
-                    </span>
-                    <h2>{portfolioData.projectsSection.subtitle}</h2>
-                    <p>{portfolioData.projectsSection.description}</p>
-                  </div>
-
-                  {/* Layout slot where the 5 floating 3D IDE panels join edge-to-edge */}
-                  <div
-                    id="projects-ide-slot"
-                    className="relative w-full"
-                    style={
-                      ideSize.w === null && ideSize.h === null
-                        ? { height: "min(640px, max(480px, calc(100vh - 260px)))" }
-                        : {
-                            height: resolved.h,
-                            width: resolved.w,
-                            maxWidth: "none",
-                            left: "50%",
-                            marginLeft: -resolved.w / 2,
-                          }
+                {/* Layout slot where the 5 floating 3D IDE panels join edge-to-edge */}
+                <div
+                  id="projects-ide-slot"
+                  className="relative w-full"
+                  style={
+                    // Always the size of the 3D IDE, so its frame and resize corners line up.
+                    {
+                      height: resolved.h,
+                      width: resolved.w,
+                      maxWidth: "none",
+                      left: "50%",
+                      marginLeft: -resolved.w / 2,
                     }
-                  >
-                    {runtimeReady && <IdeResizeHandles />}
-                    {!runtimeReady && (
-                      <div className="surface-card flex h-full w-full flex-col justify-between rounded-xl border border-white/10 p-5 opacity-60">
-                        <div className="flex items-center justify-between border-b border-white/8 pb-4">
-                          <span className="skeleton-block h-5 w-48 rounded" />
-                          <span className="skeleton-block h-6 w-32 rounded" />
+                  }
+                >
+                  {runtimeReady && <IdeResizeHandles />}
+                  {!runtimeReady && (
+                    <div className="surface-card flex h-full w-full flex-col justify-between rounded-xl border border-white/10 p-5 opacity-60">
+                      <div className="flex items-center justify-between border-b border-white/8 pb-4">
+                        <span className="skeleton-block h-5 w-48 rounded" />
+                        <span className="skeleton-block h-6 w-32 rounded" />
+                      </div>
+                      <div className="my-4 grid flex-1 gap-4 md:grid-cols-[220px_1fr]">
+                        <div className="space-y-2.5 border-r border-white/8 pr-4">
+                          <span className="skeleton-block block h-4 w-28 rounded" />
+                          <span className="skeleton-block block h-5 w-full rounded" />
+                          <span className="skeleton-block block h-5 w-5/6 rounded" />
+                          <span className="skeleton-block block h-5 w-4/5 rounded" />
                         </div>
-                        <div className="my-4 grid flex-1 gap-4 md:grid-cols-[220px_1fr]">
-                          <div className="space-y-2.5 border-r border-white/8 pr-4">
-                            <span className="skeleton-block block h-4 w-28 rounded" />
-                            <span className="skeleton-block block h-5 w-full rounded" />
-                            <span className="skeleton-block block h-5 w-5/6 rounded" />
-                            <span className="skeleton-block block h-5 w-4/5 rounded" />
-                          </div>
-                          <div className="space-y-4">
-                            <span className="skeleton-block block h-7 w-64 rounded" />
-                            <span className="skeleton-block block h-4 w-full rounded" />
-                            <span className="skeleton-block block h-44 w-full rounded-lg" />
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-white/8 pt-3">
-                          <span className="skeleton-block h-3.5 w-32 rounded" />
-                          <span className="skeleton-block h-3.5 w-24 rounded" />
+                        <div className="space-y-4">
+                          <span className="skeleton-block block h-7 w-64 rounded" />
+                          <span className="skeleton-block block h-4 w-full rounded" />
+                          <span className="skeleton-block block h-44 w-full rounded-lg" />
                         </div>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="pointer-events-auto relative z-20 mt-8">
-                    <a
-                      href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
-                    >
-                      <FolderGit2 size={17} />
-                      {portfolioData.projectsSection.viewAllReposText}
-                      <ArrowUpRight size={15} />
-                    </a>
-                  </div>
+                      <div className="flex items-center justify-between border-t border-white/8 pt-3">
+                        <span className="skeleton-block h-3.5 w-32 rounded" />
+                        <span className="skeleton-block h-3.5 w-24 rounded" />
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </section>
-            ) : (
-              <div className="pointer-events-auto">
-                <Suspense fallback={<PortfolioIDESkeleton />}>
-                  <PortfolioIDE {...ideProps} />
-                </Suspense>
+
+                <div className="pointer-events-auto relative z-20 mt-10 flex flex-wrap gap-3">
+                  <a
+                    href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="key h-12 gap-2 px-5 text-sm font-semibold"
+                  >
+                    <FolderGit2 size={17} />
+                    {portfolioData.projectsSection.viewAllReposText}
+                    <ArrowUpRight size={15} />
+                  </a>
+                </div>
               </div>
-            )}
-
-            <div className="pointer-events-auto relative z-20">
-              <SectionDivider />
-              <LazySection id="about" fallback={<AboutSkeleton />}>
-                <About asSection={false} />
-              </LazySection>
-              <LazySection
-                id="skills"
-                className="section-shell relative"
-                fallback={<SkillsSkeleton />}
-              >
-                <Skills asSection={false} />
-              </LazySection>
-              <SectionDivider />
-              <LazySection id="contact" fallback={<ContactSkeleton />}>
-                <Contact asSection={false} />
-              </LazySection>
+            </section>
+          ) : (
+            <div className="pointer-events-auto">
+              <Suspense fallback={<PortfolioIDESkeleton />}>
+                <PortfolioIDE {...ideProps} />
+              </Suspense>
             </div>
-          </main>
-        </div>
-      </ContextMenuTrigger>
+          )}
 
-      <ContextMenuContent className="w-60">
-        <ContextMenuLabel>~/{portfolioData.personal.githubUsername}</ContextMenuLabel>
-        <ContextMenuItem
-          onSelect={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        >
-          <ArrowUp />
-          Back to Top
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={openPalette}>
-          <Search />
-          Command Palette
-          <ContextMenuShortcut>⌘K</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem
-          onSelect={() => {
-            setTerminalOpen((prev) => !prev);
-            scrollToSection("projects");
-          }}
-        >
-          <TerminalIcon />
-          {terminalOpen ? "Hide IDE Terminal" : "Open IDE Terminal"}
-          <ContextMenuShortcut>^`</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={toggleTheme}>
-          {isLight ? <Moon /> : <Sun />}
-          {isLight ? "Switch to Dark Theme" : "Switch to Light Theme"}
-        </ContextMenuItem>
-        <ContextMenuItem
-          onSelect={() =>
-            navigator.clipboard.writeText(portfolioData.personal.email)
-          }
-        >
-          <Copy />
-          Copy Email
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuLabel>Sections</ContextMenuLabel>
-        <ContextMenuItem onSelect={() => scrollToSection("about")}>
-          <User />
-          About
-          <ContextMenuShortcut>#about</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollToSection("skills")}>
-          <Cpu />
-          Skills
-          <ContextMenuShortcut>#skills</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollToSection("projects")}>
-          <FolderGit2 />
-          IDE Showcase
-          <ContextMenuShortcut>#projects</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => scrollToSection("contact")}>
-          <Mail />
-          Contact
-          <ContextMenuShortcut>#contact</ContextMenuShortcut>
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+          <div className="pointer-events-auto relative z-20">
+            <SectionDivider />
+            <LazySection id="about" fallback={<AboutSkeleton />}>
+              <About asSection={false} />
+            </LazySection>
+            <LazySection
+              id="skills"
+              className="section-shell relative"
+              fallback={<SkillsSkeleton />}
+            >
+              <Skills asSection={false} />
+            </LazySection>
+            <SectionDivider />
+            <LazySection id="contact" fallback={<ContactSkeleton />}>
+              <Contact asSection={false} />
+            </LazySection>
+          </div>
+        </main>
+      </div>
+    </PageContextMenu>
   );
 }

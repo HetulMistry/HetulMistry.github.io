@@ -93,7 +93,6 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
     >
       <div className="mb-2 flex items-center justify-between border-b border-white/8 pb-2.5 font-mono text-[11px]">
         <span className="text-slate-400">~/hetulmistry/index.tsx</span>
-        <span className="text-sky-400">SPATIAL IDE</span>
       </div>
 
       <div
@@ -112,8 +111,6 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
       >
         <div className="css3d-rig" aria-hidden="true">
           <div className="css3d-sway">
-            <div className="css3d-floor" />
-
             <div
               className="css3d-panel css3d-backplate"
               style={{ "--pz": -70 } as PanelStyle}
@@ -133,7 +130,7 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
               className="css3d-panel css3d-explorer"
               style={{ "--px": -22, "--pz": 56, "--pry": 16 } as PanelStyle}
             >
-              <span className="css3d-label">EXPLORER</span>
+              <span className="css3d-label">Explorer</span>
               {EXPLORER_ROWS.map((width, i) => (
                 <span
                   key={i}
@@ -150,7 +147,7 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
               {EDITOR_LINES.map((line, i) => (
                 <span
                   key={i}
-                  className={`css3d-code ${line.tone} ${i === 3 ? "css3d-code-active" : ""}`}
+                  className={`css3d-code ${line.tone}`}
                   style={{ width: `${line.width}%`, marginLeft: `${line.indent}%` }}
                 />
               ))}
@@ -169,7 +166,7 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
               className="css3d-panel css3d-chip"
               style={{ "--px": 14, "--py": -6, "--pz": 110 } as PanelStyle}
             >
-              <span className="css3d-live css3d-anim" />
+              <span className="css3d-live" />
               Live
             </div>
           </div>
@@ -178,8 +175,8 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
 
       <p className="mt-1 font-mono text-[11px] text-slate-400">
         {onActivate
-          ? "Drag or tilt your phone · tap to open the IDE"
-          : "Drag or tilt your phone to orbit"}
+          ? "Drag or tilt to turn it, tap to open the editor"
+          : "Drag or tilt to turn it"}
       </p>
     </div>
   );

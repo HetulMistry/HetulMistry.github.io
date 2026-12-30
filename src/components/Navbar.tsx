@@ -1,6 +1,6 @@
-import { ArrowDownRight, Copy, Menu, Search, Terminal, X } from "lucide-react";
+import { ArrowDownRight, Copy, ExternalLink, Menu, Search, Terminal, X } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import {
   ContextMenu,
@@ -11,10 +11,12 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { revealPortfolioSection } from "@/lib/section-reveal";
+import { revealPortfolioSection, smoothScrollToSection } from "@/lib/section-reveal";
 import { ThemeControls } from "@/components/ThemeSwitcher";
+import { findEgg } from "@/lib/eggs";
 import { portfolioData } from "@/data/portfolioData";
 import { seoRoutes } from "@/data/seoRoutes";
+import { PALETTE_KEYS, TERMINAL_KEYS } from "@/lib/shortcuts";
 import { useNavigate } from "react-router-dom";
 
 // Real paths (not #hashes) so crawlers see each section as its own linked page.
@@ -41,6 +43,7 @@ const Navbar = memo(function Navbar({
   const [activeSection, setActiveSection] = useState<string>("");
 
   const navigate = useNavigate();
+  const knocks = useRef(0);
 
   const handleNavClick = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -103,7 +106,7 @@ const Navbar = memo(function Navbar({
           setActiveSection(`#${visible[0].target.id}`);
         }
       },
-      { rootMargin: "-35% 0px -45% 0px", threshold: [0.1, 0.4] },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0 },
     );
 
     const observeAvailable = () => {
@@ -149,7 +152,9 @@ const Navbar = memo(function Navbar({
 
   return (
     <nav
-      className={`pointer-events-auto fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${scrolled
+      className={`pointer-events-auto fixed left-0 right-(--removed-body-scroll-bar-size,0px) top-0 z-50 transition-colors duration-200 ${mobileOpen
+        ? "bg-(--sheet)"
+        : scrolled
         ? "border-b border-white/10 bg-dark-950/95 shadow-lg shadow-black/25"
         : "bg-transparent"
         }`}
@@ -160,10 +165,12 @@ const Navbar = memo(function Navbar({
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
             event.preventDefault();
+            knocks.current += 1;
+            if (knocks.current === 5) findEgg("knock");
             navigate("/");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          className="group flex items-center gap-2 font-display text-lg font-semibold text-white"
+          className="group flex min-h-11 items-center gap-2 font-display text-lg font-semibold text-white max-[359px]:text-base"
         >
           <span className="font-mono text-sm text-sky-400 transition group-hover:text-sky-300">
             ~/
@@ -192,18 +199,22 @@ const Navbar = memo(function Navbar({
                   </a>
                 </ContextMenuTrigger>
                 <ContextMenuContent className="w-56">
-                  <ContextMenuLabel>{link.href}</ContextMenuLabel>
+                  <ContextMenuLabel className="font-mono">{link.href}</ContextMenuLabel>
                   <ContextMenuItem
                     onSelect={() => {
                       const targetId = link.id;
                       revealPortfolioSection(targetId);
-                      document
-                        .getElementById(targetId)
-                        ?.scrollIntoView({ behavior: "smooth" });
+                      smoothScrollToSection(targetId);
                     }}
                   >
                     <ArrowDownRight />
-                    Scroll to {link.label}
+                    Go to {link.label}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => window.open(link.href, "_blank", "noopener")}
+                  >
+                    <ExternalLink />
+                    Open in new tab
                   </ContextMenuItem>
                   <ContextMenuItem
                     onSelect={() => {
@@ -213,18 +224,18 @@ const Navbar = memo(function Navbar({
                     }}
                   >
                     <Copy />
-                    Copy section link
+                    Copy link
                   </ContextMenuItem>
                   <ContextMenuSeparator />
                   <ContextMenuItem onSelect={onToggleTerminal}>
                     <Terminal />
-                    Toggle Projects Terminal
-                    <ContextMenuShortcut>^`</ContextMenuShortcut>
+                    Toggle terminal
+                    <ContextMenuShortcut>{TERMINAL_KEYS}</ContextMenuShortcut>
                   </ContextMenuItem>
                   <ContextMenuItem onSelect={onSearchClick}>
                     <Search />
-                    Command Palette
-                    <ContextMenuShortcut>⌘K</ContextMenuShortcut>
+                    Search
+                    <ContextMenuShortcut>{PALETTE_KEYS}</ContextMenuShortcut>
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
@@ -236,7 +247,7 @@ const Navbar = memo(function Navbar({
               target="_blank"
               rel="noreferrer"
               title="GitHub"
-              className="flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-2 text-sm font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
             >
               <FaGithub size={16} />
               <span className="hidden xl:inline">GitHub</span>
@@ -246,7 +257,7 @@ const Navbar = memo(function Navbar({
               target="_blank"
               rel="noreferrer"
               title="LinkedIn"
-              className="flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-2 text-sm font-semibold text-white transition hover:border-white/20 hover:bg-white/8"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
             >
               <FaLinkedin size={16} />
               <span className="hidden xl:inline">LinkedIn</span>
@@ -255,26 +266,24 @@ const Navbar = memo(function Navbar({
           <button
             type="button"
             onClick={onSearchClick}
-            className="ml-1.5 flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-2 text-sm font-semibold text-slate-300 transition hover:border-sky-400/30 hover:bg-white/8 hover:text-white"
-            title="Open Command Palette (⌘K)"
+            className="key ml-2 mr-1 h-9 px-3 text-sm"
+            title={`Open command palette (${PALETTE_KEYS})`}
           >
             <Search size={14} className="opacity-75" />
             <span className="hidden text-xs font-medium text-slate-400 xl:inline">
               Search
             </span>
-            <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[10px] font-medium text-slate-400">
-              <span>⌘</span>K
-            </kbd>
+            <kbd className="keycap">{PALETTE_KEYS}</kbd>
           </button>
 
           <ThemeControls size="md" className="ml-1.5" />
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           <ThemeControls size="lg" />
           <button
             onClick={() => onMobileOpenChange(!mobileOpen)}
-            className="rounded-md border border-white/10 bg-white/4 p-2 text-white"
+            className="key h-11 w-11"
             aria-label="Toggle menu"
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
@@ -293,10 +302,10 @@ const Navbar = memo(function Navbar({
             onClick={() => onMobileOpenChange(false)}
           />
           <div
-            className="hero-reveal relative z-50 border-b border-white/10 bg-dark-950/98 lg:hidden"
+            className="hero-reveal relative z-50 max-h-[calc(100svh-5rem)] overflow-y-auto overscroll-contain border-b border-(--key-line) bg-(--sheet) lg:hidden"
             id="mobile-menu"
           >
-            <div className="flex flex-col gap-1 px-6 pb-6">
+            <div className="grid gap-1 px-6 pb-6 landscape:grid-cols-2">
               {navLinks.map((link) => (
                 <a
                   key={link.label}
@@ -311,7 +320,7 @@ const Navbar = memo(function Navbar({
                 href={portfolioData.personal.githubProfileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
+                className="flex items-center gap-2 rounded-md px-3 py-3 text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
               >
                 <FaGithub size={18} />
                 GitHub
@@ -320,7 +329,7 @@ const Navbar = memo(function Navbar({
                 href={portfolioData.personal.linkedinUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/4 px-3 py-3 font-semibold text-white"
+                className="flex items-center gap-2 rounded-md px-3 py-3 text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
               >
                 <FaLinkedin size={18} />
                 LinkedIn
@@ -330,10 +339,10 @@ const Navbar = memo(function Navbar({
                   onMobileOpenChange(false);
                   onSearchClick();
                 }}
-                className="mt-2 flex items-center justify-center gap-2 rounded-md border border-sky-400/20 bg-sky-400/10 px-3 py-3 text-center font-semibold text-sky-300"
+                className="flex items-center gap-2 rounded-md px-3 py-3 text-left text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
               >
                 <Search size={14} />
-                Open Command Palette
+                Search
               </button>
             </div>
           </div>

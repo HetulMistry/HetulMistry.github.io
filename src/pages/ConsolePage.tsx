@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowUpRight,
   CheckCircle2,
   Code2,
   Cpu,
@@ -33,6 +34,9 @@ import {
   SkillsEditor,
 } from "@/components/console/ConsoleSectionEditors";
 import { ConsoleInput } from "@/components/console/ConsoleFieldPrimitives";
+import { ThemeControls } from "@/components/ThemeSwitcher";
+import { DeskWindow } from "@/components/ui/desk-window";
+import { DotField } from "@/components/ui/dot-field";
 
 type ConsoleTab =
   | "personal"
@@ -78,6 +82,53 @@ const TABS: Array<{ id: ConsoleTab; label: string; icon: typeof User }> = [
   { id: "json", label: "Raw JSON", icon: Code2 },
 ];
 
+function HomeLink({ label = "Hetul Mistry" }: { label?: string }) {
+  return (
+    <a
+      href="/"
+      className="group flex min-h-11 items-center gap-2 font-display text-lg font-semibold text-white"
+    >
+      <span className="font-mono text-sm text-sky-400 transition group-hover:text-sky-300">~/</span>
+      {label}
+    </a>
+  );
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return (
+    <code className="rounded bg-(--well) px-1.5 py-0.5 font-mono text-[13px] text-slate-200">
+      {children}
+    </code>
+  );
+}
+
+function Notice({
+  tone,
+  title,
+  className = "",
+  children,
+}: {
+  tone: "ok" | "warn" | "error";
+  title: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const Icon = tone === "ok" ? CheckCircle2 : AlertTriangle;
+  const ink = { ok: "text-emerald-400", warn: "text-amber-300", error: "text-red-400" }[tone];
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={`flex items-start gap-3 rounded-xl border border-(--key-line) bg-(--sheet) px-5 py-4 text-sm leading-6 ${className}`}
+    >
+      <Icon size={18} aria-hidden className={`mt-0.5 shrink-0 ${ink}`} />
+      <div className="min-w-0 space-y-1.5 wrap-anywhere text-slate-400">
+        <p className="font-medium text-slate-200">{title}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function ConsolePage() {
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -98,7 +149,7 @@ export default function ConsolePage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Console — Hetul Mistry";
+    document.title = "Console | Hetul Mistry";
 
     let metaRobots = document.querySelector('meta[name="robots"]');
     let created = false;
@@ -372,128 +423,106 @@ export default function ConsolePage() {
 
   if (authLoading) {
     return (
-      <div className="relative flex min-h-svh items-center justify-center bg-dark-950 px-6 text-slate-300">
-        <div className="dev-grid-bg pointer-events-none fixed inset-0 opacity-35" />
-        <div className="relative z-10 flex items-center gap-3 font-mono text-xs text-slate-400">
-          <RefreshCw size={14} className="animate-spin text-sky-400" />
-          <span>Initializing console session...</span>
-        </div>
+      <div className="flex min-h-svh items-center justify-center gap-3 px-6 font-mono text-sm text-slate-400">
+        <RefreshCw size={16} aria-hidden className="animate-spin text-sky-400" />
+        Opening the console...
       </div>
     );
   }
 
   if (!auth?.authenticated) {
     return (
-      <div className="relative flex min-h-svh items-center justify-center bg-dark-950 px-6 py-12 text-slate-200">
-        <div className="dev-grid-bg pointer-events-none fixed inset-0 opacity-45" />
+      <div className="relative flex min-h-svh flex-col">
+        <DotField />
+        <header className="relative z-10 mx-auto flex h-20 w-full max-w-7xl items-center justify-between px-6">
+          <HomeLink />
+          <ThemeControls size="md" />
+        </header>
 
-        <div className="surface-card relative z-10 w-full max-w-md rounded-xl p-6 sm:p-7">
-          <div className="mb-6 flex items-center justify-between border-b border-white/8 pb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-400/25 bg-sky-400/10 text-sky-400">
-                <Lock size={17} />
-              </div>
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-sky-400">
-                  ~/console
-                </p>
-                <h1 className="font-display text-lg font-semibold text-white">
-                  Portfolio Admin
-                </h1>
-              </div>
-            </div>
-            <span className="rounded border border-white/10 bg-white/4 px-2 py-0.5 font-mono text-[10px] text-slate-400">
-              {auth?.mode === "github" ? "github sync" : "local"}
-            </span>
-          </div>
+        <main className="relative z-10 flex flex-1 items-center justify-center px-6 pb-28">
+          <DeskWindow
+            title="~/console"
+            actions={<span className="shrink-0">{auth?.mode === "github" ? "github sync" : "local"}</span>}
+            className="hero-reveal w-full max-w-md"
+            front
+          >
+            <div className="p-6 sm:p-8">
+              <h1 className="font-display text-3xl font-medium tracking-tight text-white">
+                Portfolio admin
+              </h1>
 
-          {auth && !auth.passwordConfigured ? (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-amber-400/25 bg-amber-400/10 p-4 text-xs leading-relaxed text-amber-200">
-                <p className="font-mono font-semibold text-amber-300">
-                  CONSOLE_PASSWORD is not configured
-                </p>
-                <p className="mt-1.5 text-amber-200/85">
-                  Add{" "}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5 font-mono">
-                    CONSOLE_PASSWORD=&quot;your-secret&quot;
-                  </code>{" "}
-                  to{" "}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5 font-mono">
-                    .env.local
-                  </code>{" "}
-                  (and in Vercel Project Environment Variables for production),
-                  then restart or reload.
-                </p>
-              </div>
-              <a
-                href="/"
-                className="inline-flex items-center gap-2 font-mono text-xs text-slate-400 transition hover:text-white"
-              >
-                <ArrowLeft size={13} />
-                Back to Portfolio
-              </a>
-            </div>
-          ) : (
-            <form onSubmit={handleUnlock} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="console-password"
-                  className="mb-1.5 block font-mono text-xs text-slate-300"
-                >
-                  Admin Password
-                </label>
-                <div className="relative">
-                  <ConsoleInput
-                    id="console-password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter console password..."
-                    autoFocus
-                    autoComplete="current-password"
-                    className="pr-10 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-200"
-                  >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
+              {auth && !auth.passwordConfigured ? (
+                <div className="mt-6 space-y-6">
+                  <Notice tone="warn" title="CONSOLE_PASSWORD is not configured">
+                    Add <Code>CONSOLE_PASSWORD=&quot;your-secret&quot;</Code> to <Code>.env.local</Code>{" "}
+                    (and in Vercel Project Environment Variables for production), then restart or
+                    reload.
+                  </Notice>
+                  <a href="/" className="key h-11 px-4 text-sm font-medium">
+                    <ArrowLeft size={16} aria-hidden /> Back to portfolio
+                  </a>
                 </div>
-              </div>
+              ) : (
+                <form onSubmit={handleUnlock} className="mt-6 space-y-5">
+                  <div>
+                    <label
+                      htmlFor="console-password"
+                      className="mb-2 block text-sm font-medium text-slate-300"
+                    >
+                      Admin password
+                    </label>
+                    <div className="relative">
+                      <ConsoleInput
+                        id="console-password"
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoFocus
+                        autoComplete="current-password"
+                        aria-invalid={Boolean(authError)}
+                        aria-describedby={authError ? "console-auth-error" : undefined}
+                        className="h-12 pr-12"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition-colors hover:text-white"
+                      >
+                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                  </div>
 
-              {authError && (
-                <div className="flex items-start gap-2 rounded-md border border-red-400/25 bg-red-400/10 px-3 py-2 font-mono text-xs text-red-300">
-                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                  <span>{authError}</span>
-                </div>
+                  {authError && (
+                    <p
+                      id="console-auth-error"
+                      role="alert"
+                      className="flex items-start gap-2 text-sm leading-6 text-red-400"
+                    >
+                      <AlertTriangle size={16} aria-hidden className="mt-1 shrink-0" />
+                      {authError}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <button
+                      type="submit"
+                      disabled={!password || unlocking}
+                      className="key key-primary h-12 flex-1 px-5 text-base font-semibold disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <Lock size={16} aria-hidden />
+                      {unlocking ? "Checking..." : "Unlock console"}
+                    </button>
+                    <a href="/" className="key h-12 px-5 text-base font-semibold">
+                      Go home
+                    </a>
+                  </div>
+                </form>
               )}
-
-              <button
-                type="submit"
-                disabled={!password || unlocking}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-white px-4 text-sm font-semibold text-slate-950 transition hover:bg-slate-200 disabled:pointer-events-none disabled:opacity-50"
-              >
-                <Lock size={14} />
-                {unlocking ? "Verifying..." : "Unlock Console"}
-              </button>
-
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
-                <a
-                  href="/"
-                  className="inline-flex items-center gap-1.5 font-mono transition hover:text-slate-200"
-                >
-                  <ArrowLeft size={12} />
-                  Back to Portfolio
-                </a>
-                <span className="font-mono text-[11px]">private route</span>
-              </div>
-            </form>
-          )}
-        </div>
+            </div>
+          </DeskWindow>
+        </main>
       </div>
     );
   }
@@ -509,82 +538,57 @@ export default function ConsolePage() {
       0,
     ) ?? 0;
 
+  const saveLabel = saving
+    ? auth.mode === "github"
+      ? "Committing..."
+      : "Saving..."
+    : auth.mode === "github"
+      ? "Save & Deploy"
+      : "Save changes";
+
   return (
-    <div className="relative min-h-svh bg-dark-950 text-slate-200">
-      <div className="dev-grid-bg pointer-events-none fixed inset-0 opacity-25" />
-
-      {/* Top Console Header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07090f]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <a
-              href="/"
-              title="View live portfolio"
-              className="flex items-center gap-2 font-display text-base font-semibold text-white transition hover:text-sky-300"
-            >
-              <span className="font-mono text-xs text-sky-400">~/</span>
-              <span>console</span>
-            </a>
-
-            <span className="hidden items-center gap-1.5 rounded border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[11px] text-slate-300 sm:inline-flex">
+    <div className="relative min-h-svh">
+      {/* On a phone the title row scrolls away and only the actions stay. */}
+      <header className="sticky -top-14 z-40 border-b lg:top-0 border-white/10 bg-dark-950/95">
+        <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
+          <div className="flex min-w-0 items-center gap-5">
+            <HomeLink label="console" />
+            <span className="hidden items-center gap-2 font-mono text-xs text-slate-400 xl:inline-flex">
               {auth.mode === "github" ? (
                 <>
-                  <GitBranch size={12} className="text-sky-400" />
-                  <span>
-                    {auth.repo} ({auth.branch})
-                  </span>
+                  <GitBranch size={14} aria-hidden /> {auth.repo} ({auth.branch})
                 </>
               ) : (
                 <>
-                  <HardDrive size={12} className="text-emerald-400" />
-                  <span>local · src/data/portfolio.json</span>
+                  <HardDrive size={14} aria-hidden /> src/data/portfolio.json
                 </>
               )}
             </span>
-
             {draft && (
               <span
-                className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-mono text-[11px] ${
-                  isDirty
-                    ? "border border-amber-400/25 bg-amber-400/10 text-amber-300"
-                    : "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                role="status"
+                className={`inline-flex items-center gap-2 font-mono text-xs ${
+                  isDirty ? "text-amber-300" : "text-emerald-400"
                 }`}
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isDirty ? "bg-amber-400" : "bg-emerald-400"
-                  }`}
-                />
+                <span aria-hidden className="h-2 w-2 rounded-full bg-current" />
                 {isDirty ? "unsaved" : "synced"}
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <ThemeControls size="md" className="lg:order-last" />
+
+          <div className="flex w-full items-center gap-2 lg:ml-auto lg:w-auto">
             {auth.mode === "github" && isDirty && (
               <ConsoleInput
                 value={commitMessage}
                 onChange={(e) => setCommitMessage(e.target.value)}
-                placeholder="Commit message (optional)..."
+                placeholder="Commit message (optional)"
                 aria-label="Optional commit message"
-                className="hidden h-8 w-56 font-mono text-xs lg:block"
+                className="hidden w-60 lg:block"
               />
             )}
-
-            <button
-              type="button"
-              onClick={() => void fetchPortfolio()}
-              disabled={loadingData || saving}
-              title="Reload latest data"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white disabled:opacity-50"
-            >
-              <RefreshCw
-                size={13}
-                className={loadingData ? "animate-spin" : undefined}
-              />
-              <span className="hidden sm:inline">Reload</span>
-            </button>
-
             {isDirty && savedData && (
               <button
                 type="button"
@@ -593,130 +597,101 @@ export default function ConsolePage() {
                   setBanner(null);
                 }}
                 disabled={saving}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white"
+                aria-label="Discard"
+                title="Discard changes"
+                className="key h-10 w-10 shrink-0 text-sm font-medium disabled:pointer-events-none disabled:opacity-40 sm:w-auto sm:px-3"
               >
-                <RotateCcw size={13} />
-                <span className="hidden sm:inline">Discard</span>
+                <RotateCcw size={15} aria-hidden /> <span className="hidden sm:inline">Discard</span>
               </button>
             )}
-
             <button
               type="button"
               onClick={() => void handleSave()}
               disabled={!draft || saving || !isDirty}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white px-3.5 text-xs font-semibold text-slate-950 transition hover:bg-slate-200 disabled:pointer-events-none disabled:opacity-40"
+              title="Ctrl/⌘ + S"
+              className="key key-primary h-10 flex-1 whitespace-nowrap px-4 text-sm lg:flex-none font-semibold disabled:pointer-events-none disabled:opacity-40"
             >
-              <Save size={13} />
-              <span>
-                {saving
-                  ? auth.mode === "github"
-                    ? "Committing..."
-                    : "Saving..."
-                  : auth.mode === "github"
-                    ? "Save & Deploy"
-                    : "Save Changes"}
-              </span>
+              <Save size={15} aria-hidden /> {saveLabel}
             </button>
-
+            <button
+              type="button"
+              onClick={() => void fetchPortfolio()}
+              disabled={loadingData || saving}
+              aria-label="Reload"
+              title="Reload latest data"
+              className="key h-10 w-10 shrink-0 disabled:pointer-events-none disabled:opacity-40"
+            >
+              <RefreshCw size={16} aria-hidden className={loadingData ? "animate-spin" : undefined} />
+            </button>
             <a
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white"
+              aria-label="View site"
+              title="View site"
+              className="key h-10 w-10 shrink-0 max-sm:hidden!"
             >
-              <span>View Site</span>
+              <ArrowUpRight size={16} aria-hidden />
             </a>
-
             <button
               type="button"
               onClick={() => void handleLogout()}
+              aria-label="Lock"
               title="Lock console"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 font-mono text-xs text-slate-400 transition hover:border-red-400/30 hover:text-red-300"
+              className="key h-10 w-10 shrink-0"
             >
-              <LogOut size={13} />
-              <span className="hidden md:inline">Lock</span>
+              <LogOut size={16} aria-hidden />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl px-6 pb-24 pt-10">
         {auth.mode === "github" && !auth.githubConfigured && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
-            <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-400" />
-            <div>
-              <p className="font-mono font-semibold text-amber-300">
-                GH_PAT not detected on server
-              </p>
-              <p className="mt-0.5 text-amber-200/85">
-                Public repository data can still load, but saving changes to
-                GitHub requires{" "}
-                <code className="rounded bg-black/30 px-1 py-0.5 font-mono">
-                  GH_PAT
-                </code>{" "}
-                with <strong>Contents: Read and write</strong> permission in
-                Vercel Environment Variables.
-              </p>
-            </div>
-          </div>
+          <Notice tone="warn" title="GH_PAT not detected on server" className="mb-8">
+            Public repository data can still load, but saving changes to GitHub requires{" "}
+            <Code>GH_PAT</Code> with <strong>Contents: Read and write</strong> permission in Vercel
+            Environment Variables.
+          </Notice>
         )}
 
         {banner && (
-          <div
-            className={`mb-5 rounded-lg border px-4 py-3 text-xs ${
-              banner.kind === "success"
-                ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200"
-                : "border-red-400/25 bg-red-400/10 text-red-200"
-            }`}
+          <Notice
+            tone={banner.kind === "success" ? "ok" : "error"}
+            title={banner.message}
+            className="mb-8"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {banner.kind === "success" ? (
-                  <CheckCircle2
-                    size={15}
-                    className="shrink-0 text-emerald-400"
-                  />
-                ) : (
-                  <AlertTriangle
-                    size={15}
-                    className="shrink-0 text-red-400"
-                  />
-                )}
-                <span className="font-mono">{banner.message}</span>
-              </div>
-              {banner.commitUrl && (
-                <a
-                  href={banner.commitUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-emerald-300 underline underline-offset-4 hover:text-white"
-                >
-                  Commit {banner.commitSha} ↗
-                </a>
-              )}
-            </div>
+            {banner.commitUrl && (
+              <a
+                href={banner.commitUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono underline underline-offset-4 hover:text-white"
+              >
+                Commit {banner.commitSha} <ArrowUpRight size={14} aria-hidden />
+              </a>
+            )}
             {banner.details && banner.details.length > 0 && (
-              <ul className="mt-2 list-disc space-y-1 pl-6 font-mono text-[11px] text-red-200/90">
+              <ul className="list-disc space-y-1 pl-5 font-mono text-[13px]">
                 {banner.details.map((err, i) => (
                   <li key={i}>{err}</li>
                 ))}
               </ul>
             )}
-          </div>
+          </Notice>
         )}
 
         {loadingData && !draft ? (
-          <div className="surface-card flex h-64 items-center justify-center rounded-xl font-mono text-xs text-slate-400">
-            <RefreshCw size={15} className="mr-2 animate-spin text-sky-400" />
+          <p className="flex h-64 items-center justify-center gap-3 font-mono text-sm text-slate-400">
+            <RefreshCw size={16} aria-hidden className="animate-spin text-sky-400" />
             Loading portfolio data...
-          </div>
+          </p>
         ) : draft ? (
-          <div className="grid gap-6 lg:grid-cols-[220px_1fr] lg:items-start">
-            {/* Section Navigation */}
-            <aside className="lg:sticky lg:top-20">
+          <div className="grid gap-8 lg:grid-cols-[200px_1fr] lg:items-start lg:gap-12">
+            <aside className="min-w-0 lg:sticky lg:top-30">
               <nav
                 aria-label="Console sections"
-                className="surface-card flex gap-1 overflow-x-auto rounded-xl p-2 lg:flex-col"
+                className="-mx-6 flex gap-1 overflow-x-auto px-6 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:px-0"
               >
                 {TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -726,46 +701,40 @@ export default function ConsolePage() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-11 shrink-0 items-center gap-3 rounded-md border px-3 text-left text-sm font-medium transition-colors ${
                         active
-                          ? "border border-sky-400/25 bg-sky-400/12 text-white"
-                          : "border border-transparent text-slate-400 hover:bg-white/4 hover:text-slate-200"
+                          ? "border-white/10 bg-white/6 text-white"
+                          : "border-transparent text-slate-400 hover:bg-white/5 hover:text-white"
                       }`}
                     >
-                      <Icon
-                        size={14}
-                        className={active ? "text-sky-400" : "text-slate-500"}
-                      />
-                      <span>{tab.label}</span>
+                      <Icon size={16} aria-hidden className={active ? "text-(--ink-accent)" : undefined} />
+                      {tab.label}
                     </button>
                   );
                 })}
               </nav>
 
-              <div className="surface-card mt-4 hidden rounded-xl p-3.5 font-mono text-[11px] text-slate-400 lg:block">
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Projects</span>
-                  <span className="text-slate-200">{projectCount}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Skills</span>
-                  <span className="text-slate-200">{skillCount}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Shortcut</span>
-                  <span className="text-sky-400">Ctrl/⌘ + S</span>
-                </div>
+              <dl className="mt-8 hidden divide-y divide-white/8 border-t border-white/8 font-mono text-[13px] lg:block">
+                {[
+                  ["projects", projectCount],
+                  ["skills", skillCount],
+                  ["save", "Ctrl/⌘ S"],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-3 py-2.5">
+                    <dt className="text-sky-400">{label}</dt>
+                    <dd className="tabular-nums text-slate-200">{value}</dd>
+                  </div>
+                ))}
                 {lastCommit && (
-                  <div className="mt-2 border-t border-white/8 pt-2">
-                    <span className="block text-[10px] text-slate-500">
-                      Latest commit
-                    </span>
-                    <span className="mt-0.5 block truncate text-slate-300">
-                      {lastCommit.sha} · {lastCommit.message}
-                    </span>
+                  <div className="py-2.5">
+                    <dt className="text-sky-400">last commit</dt>
+                    <dd className="mt-1 truncate text-slate-400" title={lastCommit.message}>
+                      {lastCommit.sha} {lastCommit.message}
+                    </dd>
                   </div>
                 )}
-              </div>
+              </dl>
             </aside>
 
             {/* Active Section Form */}
@@ -794,9 +763,9 @@ export default function ConsolePage() {
             </div>
           </div>
         ) : (
-          <div className="surface-card rounded-xl p-8 text-center font-mono text-xs text-slate-400">
-            Could not load portfolio data. Click Reload above to retry.
-          </div>
+          <p className="py-24 text-center text-slate-400">
+            Could not load portfolio data. Press Reload at the top to try again.
+          </p>
         )}
       </main>
     </div>

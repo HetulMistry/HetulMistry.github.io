@@ -5,7 +5,6 @@ import { useDeviceTilt, useDragOrbit, useInViewport } from "@/hooks/useCss3d";
 interface SectionEmblemProps {
   section: SectionSculptureId;
   label: string;
-  caption: string;
   className?: string;
 }
 
@@ -135,7 +134,6 @@ const SCULPTURES: Record<SectionSculptureId, ComponentType> = {
 export function SectionEmblem({
   section,
   label,
-  caption,
   className = "",
 }: SectionEmblemProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -146,7 +144,7 @@ export function SectionEmblem({
 
   return (
     <div
-      className={`surface-card css3d-scope flex items-center gap-4 rounded-lg p-3 pr-4 lg:hidden ${className}`}
+      className={`css3d-scope lg:hidden ${className}`}
     >
       <div
         ref={stageRef}
@@ -159,12 +157,6 @@ export function SectionEmblem({
         <div className="css3d-emblem-orbit" aria-hidden="true">
           <Sculpture />
         </div>
-      </div>
-      <div className="min-w-0">
-        <span className="block font-mono text-[10px] tracking-wider text-sky-400">
-          {label}
-        </span>
-        <p className="mt-1 text-xs leading-5 text-slate-400">{caption}</p>
       </div>
     </div>
   );
