@@ -13,7 +13,7 @@ interface SectionSculpturesProps {
 /**
  * About Section 3D Element: Identity & Commit Telemetry Prism.
  * Compact commit bar telemetry matrix orbiting an illuminated core crystal and
- * dual orbital rings sized cleanly within the `// COMMIT TELEMETRY` anchor.
+ * dual orbital rings sized cleanly within the About anchor.
  */
 function AboutSculpture({
   store,

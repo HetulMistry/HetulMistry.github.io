@@ -92,10 +92,18 @@ export interface PortfolioContent {
     expertise: string[];
     currentInterests: string[];
     learning: string[];
+    work: {
+      role: string;
+      company: string;
+      start: string;
+      location: string;
+    };
     education: {
       degree: string;
       shortLabel: string;
       institution: string;
+      start: string;
+      grade: string;
       focus: string;
     };
     workStyle: {
@@ -302,6 +310,9 @@ export function validatePortfolioContent(
   const eduRaw = isRecord(a.education)
     ? a.education
     : (errors.push("about.education must be an object."), {});
+  const jobRaw = isRecord(a.work)
+    ? a.work
+    : (errors.push("about.work must be an object."), {});
   const workRaw = isRecord(a.workStyle)
     ? a.workStyle
     : (errors.push("about.workStyle must be an object."), {});
@@ -313,10 +324,18 @@ export function validatePortfolioContent(
     expertise: readStringArray(a, "expertise", "about", errors),
     currentInterests: readStringArray(a, "currentInterests", "about", errors),
     learning: readStringArray(a, "learning", "about", errors),
+    work: {
+      role: readString(jobRaw, "role", "about.work", errors),
+      company: readString(jobRaw, "company", "about.work", errors),
+      start: readString(jobRaw, "start", "about.work", errors),
+      location: readString(jobRaw, "location", "about.work", errors),
+    },
     education: {
       degree: readString(eduRaw, "degree", "about.education", errors),
       shortLabel: readString(eduRaw, "shortLabel", "about.education", errors),
       institution: readString(eduRaw, "institution", "about.education", errors),
+      start: readString(eduRaw, "start", "about.education", errors),
+      grade: readString(eduRaw, "grade", "about.education", errors),
       focus: readString(eduRaw, "focus", "about.education", errors),
     },
     workStyle: {

@@ -2,7 +2,7 @@
   "personal": {
     "name": "Hetul Mistry",
     "title": "Software & Product Engineering",
-    "focus": "Software & Product Engineering | Building full-stack products and exploring AI/ML.",
+    "focus": "Building full-stack products and exploring AI/ML.",
     "location": "Gandhinagar, Gujarat, India",
     "shortLocation": "Gandhinagar, IN",
     "primaryStackLabel": "TS · React · Express · Python",
@@ -14,13 +14,13 @@
     "email": "contact@hetulmistry.tech",
     "website": "https://hetulmistry.tech",
     "experience": {
-      "repositories": 11
+      "repositories": 13
     }
   },
   "about": {
-    "kicker": "Developer Profile",
-    "heading": "Practical engineering, shipped code",
-    "description": "Full-stack development across React interfaces, relational backends, and developer tooling.",
+    "kicker": "About",
+    "heading": "Full-stack intern and computer science student",
+    "description": "I'm a Full Stack Developer Intern at Lumoonix and I study at Silver Oak University. I care about the whole path of a product, from understanding the problem to shipping it.",
     "expertise": [
       "React, Next.js & React Native",
       "Node.js, Express & REST APIs",
@@ -39,10 +39,18 @@
       "Distributed backend systems",
       "Cross-platform mobile patterns"
     ],
+    "work": {
+      "role": "Full Stack Developer Intern",
+      "company": "Lumoonix",
+      "start": "Dec 2026",
+      "location": "Ahmedabad, Gujarat, India (hybrid)"
+    },
     "education": {
       "degree": "B.Tech Computer Science & Engineering",
       "shortLabel": "B.Tech CSE",
       "institution": "Silver Oak University",
+      "start": "Jul 2024",
+      "grade": "8.53 CGPA",
       "focus": "Full-Stack Systems & AI/ML"
     },
     "workStyle": {
@@ -56,31 +64,31 @@
     }
   },
   "hero": {
-    "statusBadge": "Software & Product Engineering · Gandhinagar, IN",
-    "tagline": "Building full-stack web products, backend APIs, and exploring AI/ML & data science.",
+    "statusBadge": "Full Stack Developer Intern at Lumoonix",
+    "tagline": "I build full-stack web products and backend APIs, and I'm exploring AI/ML and data science.",
     "cta": {
       "primary": {
-        "text": "Explore Projects",
+        "text": "See projects",
         "link": "#projects"
       },
       "secondary": {
-        "text": "Get in Touch",
+        "text": "Get in touch",
         "link": "#contact"
       }
     },
     "focusAreas": [
       {
-        "kicker": "01 / Full-Stack",
+        "kicker": "Full-stack",
         "title": "Web & Mobile Products",
         "desc": "Building responsive interfaces and apps with React, Next.js, React Native, and TypeScript."
       },
       {
-        "kicker": "02 / Backend",
+        "kicker": "Backend",
         "title": "APIs, Data & Workflows",
         "desc": "Express services backed by MongoDB, PostgreSQL, Redis, Supabase, and Firebase."
       },
       {
-        "kicker": "03 / AI & ML",
+        "kicker": "AI and ML",
         "title": "Data Science & Modeling",
         "desc": "Exploring machine learning and data workflows with Python, NumPy, Pandas, TensorFlow, and scikit-learn."
       }
@@ -88,8 +96,8 @@
   },
   "skillsSection": {
     "title": "Skills",
-    "subtitle": "Stack across web, backend, data, and AI/ML.",
-    "description": "Technologies from my GitHub workspace across frontend, backend APIs, databases, and machine learning.",
+    "subtitle": "Tools I use for web, backend and machine learning",
+    "description": "Four layers, from the interface down to deployment.",
     "categories": [
       {
         "title": "Web & Mobile",
@@ -146,7 +154,8 @@
           "Docker",
           "Vite",
           "Vercel",
-          "GitHub Actions"
+          "GitHub Actions",
+          "Figma"
         ],
         "accentColor": "#f59e0b"
       }
@@ -154,9 +163,9 @@
   },
   "projectsSection": {
     "title": "Projects",
-    "subtitle": "Workspace & shipped repositories.",
-    "description": "Select a file in the explorer to inspect live previews, stack architecture, and recent git history.",
-    "viewAllReposText": "View all 11 repositories",
+    "subtitle": "What I'm building",
+    "description": "Stylenome, open in an editor you can use. Look through its preview, architecture and recent commits.",
+    "viewAllReposText": "View all 13 repositories",
     "categories": [
       {
         "id": "featured",
@@ -218,8 +227,8 @@
   },
   "contact": {
     "title": "Contact",
-    "heading": "Let's build something together.",
-    "description": "Open to internships, full-stack engineering roles, and collaborations around web products, backend systems, and AI/ML."
+    "heading": "Open to internships and full-stack roles",
+    "description": "I'm also glad to collaborate on web products, backend systems and AI/ML."
   },
   "footer": {
     "builtWith": "React, TypeScript, Tailwind CSS, and Three.js"

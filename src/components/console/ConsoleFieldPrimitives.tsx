@@ -5,14 +5,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn, moveArrayItem } from "@/lib/utils";
 
 export function SectionCard({
-  kicker,
   title,
   description,
   actions,
   children,
   className,
 }: {
-  kicker?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -20,19 +18,14 @@ export function SectionCard({
   className?: string;
 }) {
   return (
-    <section className={cn("surface-card rounded-xl p-5 sm:p-6", className)}>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-white/8 pb-4">
+    <section className={cn("rounded-xl border border-(--key-line) bg-(--sheet) p-5 sm:p-7", className)}>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          {kicker && (
-            <span className="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-              // {kicker}
-            </span>
-          )}
-          <h2 className="font-display text-lg font-semibold text-white">
+          <h2 className="font-display text-2xl font-medium tracking-tight text-white">
             {title}
           </h2>
           {description && (
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-400">
               {description}
             </p>
           )}
@@ -62,12 +55,12 @@ export function FieldRow({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={htmlFor}
-          className="block font-mono text-xs font-medium text-slate-300"
+          className="block text-sm font-medium text-slate-300"
         >
           {label}
         </label>
         {hint && (
-          <span className="font-mono text-[10px] text-slate-500">{hint}</span>
+          <span className="text-right text-xs text-slate-400">{hint}</span>
         )}
       </div>
       {children}
@@ -82,7 +75,7 @@ export function ConsoleInput({
   return (
     <Input
       className={cn(
-        "h-9 rounded-md border-white/10 bg-[#07090f]/90 px-3 text-sm text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+        "h-10 rounded-lg border-(--key-line) bg-(--well) px-3 text-slate-100 placeholder:text-slate-400 focus-visible:border-(--mark) focus-visible:ring-0 dark:bg-(--well)",
         className,
       )}
       {...props}
@@ -97,7 +90,7 @@ export function ConsoleTextarea({
   return (
     <Textarea
       className={cn(
-        "min-h-20 rounded-md border-white/10 bg-[#07090f]/90 px-3 py-2 text-sm leading-relaxed text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+        "min-h-20 rounded-lg border-(--key-line) bg-(--well) px-3 py-2 leading-relaxed text-slate-100 placeholder:text-slate-400 focus-visible:border-(--mark) focus-visible:ring-0 dark:bg-(--well)",
         className,
       )}
       {...props}
@@ -126,7 +119,7 @@ export function ReorderButtons({
         disabled={index === 0}
         title={`Move ${labelPrefix} up`}
         aria-label={`Move ${labelPrefix} up`}
-        className="rounded p-1 text-slate-400 transition hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-30"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-30"
       >
         <ArrowUp size={13} />
       </button>
@@ -136,7 +129,7 @@ export function ReorderButtons({
         disabled={index >= total - 1}
         title={`Move ${labelPrefix} down`}
         aria-label={`Move ${labelPrefix} down`}
-        className="rounded p-1 text-slate-400 transition hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-30"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/8 hover:text-white disabled:pointer-events-none disabled:opacity-30"
       >
         <ArrowDown size={13} />
       </button>
@@ -190,20 +183,20 @@ export function StringListEditor({
   return (
     <div className="space-y-2.5">
       {items.length === 0 ? (
-        <p className="font-mono text-xs text-slate-500">{emptyText}</p>
+        <p className="text-sm text-slate-400">{emptyText}</p>
       ) : variant === "chips" ? (
         <div className="flex flex-wrap gap-1.5">
           {items.map((item, idx) => (
             <span
               key={`${item}-${idx}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-xs text-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-(--key-line) bg-(--sheet-raised) py-1 pl-3 pr-1 text-sm text-slate-200"
             >
               <span>{item}</span>
               <button
                 type="button"
                 onClick={() => removeAt(idx)}
                 aria-label={`Remove ${item}`}
-                className="rounded p-0.5 text-slate-400 transition hover:bg-white/10 hover:text-red-300"
+                className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-white/10 hover:text-red-400"
               >
                 <X size={11} />
               </button>
@@ -214,14 +207,13 @@ export function StringListEditor({
         <div className="space-y-2">
           {items.map((item, idx) => (
             <div key={idx} className="flex items-center gap-1.5">
-              <span className="w-5 shrink-0 text-right font-mono text-[11px] text-slate-600">
+              <span className="w-5 shrink-0 text-right font-mono text-xs text-slate-400">
                 {idx + 1}
               </span>
               <ConsoleInput
                 value={item}
                 onChange={(e) => updateAt(idx, e.target.value)}
-                className="font-mono text-xs"
-              />
+                />
               <ReorderButtons
                 index={idx}
                 total={items.length}
@@ -232,7 +224,7 @@ export function StringListEditor({
                 type="button"
                 onClick={() => removeAt(idx)}
                 aria-label={`Remove row ${idx + 1}`}
-                className="rounded p-1.5 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors shrink-0 hover:bg-red-500/10 hover:text-red-400"
               >
                 <X size={14} />
               </button>
@@ -252,13 +244,12 @@ export function StringListEditor({
             }
           }}
           placeholder={placeholder}
-          className="font-mono text-xs"
         />
         <button
           type="button"
           onClick={addItem}
           disabled={!draft.trim()}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-white/12 bg-white/5 px-3 font-mono text-xs font-medium text-slate-200 transition hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+          className="key h-10 shrink-0 px-3 text-sm font-medium disabled:pointer-events-none disabled:opacity-40"
         >
           <Plus size={13} />
           Add

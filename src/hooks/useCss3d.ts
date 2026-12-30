@@ -42,9 +42,14 @@ export function useDragOrbit({
     const drag = dragRef.current;
     dragRef.current = null;
     if (!drag) return;
-    drag.el.dataset.dragging = "false";
-    drag.el.style.setProperty("--drag-rx", "0deg");
-    drag.el.style.setProperty("--drag-ry", "0deg");
+    const { el } = drag;
+    el.dataset.dragging = "false";
+    // The spring back is the only eased move. Scroll and tilt write every frame,
+    // and easing those would restart a transition each time and trail the finger.
+    el.dataset.settling = "";
+    window.setTimeout(() => delete el.dataset.settling, 700);
+    el.style.setProperty("--drag-rx", "0deg");
+    el.style.setProperty("--drag-ry", "0deg");
   }, []);
 
   const onPointerDown = useCallback((event: PointerEvent<HTMLElement>) => {
@@ -173,13 +178,18 @@ export function useDeviceTilt(
     let baseline: { beta: number; gamma: number } | null = null;
     let frame = 0;
     let listening = false;
+    let rx = 0;
+    let ry = 0;
 
     const onOrient = (e: DeviceOrientationEvent) => {
       if (e.beta == null || e.gamma == null || el.dataset.dragging === "true") return;
       baseline ??= { beta: e.beta, gamma: e.gamma };
-      const rx = clamp(-(e.beta - baseline.beta) * 0.5, -maxRotateX, maxRotateX);
-      const ry = clamp((e.gamma - baseline.gamma) * 0.7, -maxRotateY, maxRotateY);
-      if (frame) return;
+      const toX = clamp(-(e.beta - baseline.beta) * 0.5, -maxRotateX, maxRotateX);
+      const toY = clamp((e.gamma - baseline.gamma) * 0.7, -maxRotateY, maxRotateY);
+      // A phone in the hand always trembles a little. Only real tilts redraw.
+      if (frame || Math.abs(toX - rx) + Math.abs(toY - ry) < 0.4) return;
+      rx += (toX - rx) * 0.2;
+      ry += (toY - ry) * 0.2;
       frame = requestAnimationFrame(() => {
         frame = 0;
         el.style.setProperty("--drag-rx", `${rx.toFixed(2)}deg`);

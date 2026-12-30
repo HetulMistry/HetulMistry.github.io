@@ -87,7 +87,6 @@ export function PersonalEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="Identity"
         title="Personal Information"
         description="Shown in the navbar, hero header, about cards, IDE terminal, and site footer."
       >
@@ -160,7 +159,6 @@ export function PersonalEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <SectionCard
-        kicker="Profiles & Links"
         title="Socials, Domain & Telemetry"
         description="Powers contact links, GitHub contribution graph, and commit telemetry."
       >
@@ -247,12 +245,12 @@ export function PersonalEditor({ draft, onChange }: EditorProps) {
           </FieldRow>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3 rounded-lg border border-white/8 bg-[#07090f]/70 px-4 py-3 font-mono text-xs text-slate-400">
+        <div className="mt-4 flex flex-wrap gap-3 rounded-lg border border-(--key-line) bg-(--sheet-raised) px-4 py-3 font-mono text-xs text-slate-400">
           <span>
             Auto-calculated from Projects:{" "}
             <strong className="text-white">{totalProjects}</strong> total
           </span>
-          <span className="text-slate-600">·</span>
+          <span className="text-slate-400">·</span>
           <span>
             <strong className="text-emerald-300">{liveApps}</strong> live
             deployments
@@ -287,7 +285,6 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="Hero Section"
         title="Headline, Badge & Call-to-Actions"
         description="First screen visitors see above the 3D Spatial IDE."
       >
@@ -307,8 +304,8 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
             />
           </FieldRow>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-3 rounded-lg border border-white/8 bg-[#07090f]/60 p-3.5">
-              <span className="block font-mono text-[11px] uppercase tracking-wider text-sky-400">
+            <div className="space-y-3 rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3.5">
+              <span className="block text-sm font-medium text-slate-300">
                 Primary CTA Button
               </span>
               <FieldRow label="Button Label" htmlFor="h-cta1-text">
@@ -342,8 +339,8 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
               </FieldRow>
             </div>
 
-            <div className="space-y-3 rounded-lg border border-white/8 bg-[#07090f]/60 p-3.5">
-              <span className="block font-mono text-[11px] uppercase tracking-wider text-slate-400">
+            <div className="space-y-3 rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3.5">
+              <span className="block text-sm font-medium text-slate-400">
                 Secondary CTA Button
               </span>
               <FieldRow label="Button Label" htmlFor="h-cta2-text">
@@ -387,14 +384,13 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <SectionCard
-        kicker="Hero Cards"
         title="Focus Area Cards"
         description="Spotlight cards rendered below the hero buttons."
         actions={
           <button
             type="button"
             onClick={addFocusArea}
-            className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 font-mono text-xs font-medium text-sky-300 transition hover:bg-sky-400/20"
+            className="key h-9 px-3 text-sm font-medium"
           >
             <Plus size={13} />
             Add Card
@@ -405,7 +401,7 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
           {hero.focusAreas.map((area, idx) => (
             <div
               key={idx}
-              className="rounded-lg border border-white/8 bg-[#07090f]/65 p-4"
+              className="rounded-xl border border-(--key-line) bg-(--sheet-raised) p-4"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="font-mono text-xs text-sky-400">
@@ -436,7 +432,7 @@ export function HeroEditor({ draft, onChange }: EditorProps) {
                     }
                     disabled={hero.focusAreas.length <= 1}
                     title="Delete focus card"
-                    className="rounded p-1 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300 disabled:pointer-events-none disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:pointer-events-none disabled:opacity-30"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -493,7 +489,6 @@ export function AboutEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="About Section"
         title="Section Header & Bio"
         description="Top heading and summary for the Developer Profile section."
       >
@@ -523,7 +518,6 @@ export function AboutEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <SectionCard
-        kicker="developer.profile.json"
         title="Expertise, Interests & Learning"
         description="Interactive JSON rows rendered inside the profile inspector."
       >
@@ -556,7 +550,7 @@ export function AboutEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard kicker="Academic" title="Education">
+        <SectionCard title="Education">
           <div className="space-y-3.5">
             <FieldRow label="Full Degree" htmlFor="a-edu-deg">
               <ConsoleInput
@@ -601,6 +595,28 @@ export function AboutEditor({ draft, onChange }: EditorProps) {
                 }
               />
             </FieldRow>
+            <FieldRow label="Started" htmlFor="a-edu-start">
+              <ConsoleInput
+                id="a-edu-start"
+                value={about.education.start}
+                onChange={(e) =>
+                  updateAbout({
+                    education: { ...about.education, start: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
+            <FieldRow label="Grade" htmlFor="a-edu-grade">
+              <ConsoleInput
+                id="a-edu-grade"
+                value={about.education.grade}
+                onChange={(e) =>
+                  updateAbout({
+                    education: { ...about.education, grade: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
             <FieldRow label="Focus" htmlFor="a-edu-focus">
               <ConsoleInput
                 id="a-edu-focus"
@@ -615,7 +631,56 @@ export function AboutEditor({ draft, onChange }: EditorProps) {
           </div>
         </SectionCard>
 
-        <SectionCard kicker="Philosophy" title="Work Style">
+        <SectionCard title="Current Role">
+          <div className="space-y-3.5">
+            <FieldRow label="Role" htmlFor="a-job-role">
+              <ConsoleInput
+                id="a-job-role"
+                value={about.work.role}
+                onChange={(e) =>
+                  updateAbout({
+                    work: { ...about.work, role: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
+            <FieldRow label="Company" htmlFor="a-job-company">
+              <ConsoleInput
+                id="a-job-company"
+                value={about.work.company}
+                onChange={(e) =>
+                  updateAbout({
+                    work: { ...about.work, company: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
+            <FieldRow label="Started" htmlFor="a-job-start">
+              <ConsoleInput
+                id="a-job-start"
+                value={about.work.start}
+                onChange={(e) =>
+                  updateAbout({
+                    work: { ...about.work, start: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
+            <FieldRow label="Location" htmlFor="a-job-loc">
+              <ConsoleInput
+                id="a-job-loc"
+                value={about.work.location}
+                onChange={(e) =>
+                  updateAbout({
+                    work: { ...about.work, location: e.target.value },
+                  })
+                }
+              />
+            </FieldRow>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Work Style">
           <div className="space-y-3.5">
             <FieldRow label="Approach" htmlFor="a-ws-app">
               <ConsoleInput
@@ -690,7 +755,6 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="Skills Section"
         title="Section Header"
         description="Controls the heading and copy for skills.ts and the Skills section."
       >
@@ -722,14 +786,13 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <SectionCard
-        kicker="Stack Categories"
         title="Skill Cards"
         description="Manage skill categories, icons, accent colors, and technology chips."
         actions={
           <button
             type="button"
             onClick={addCategory}
-            className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 font-mono text-xs font-medium text-sky-300 transition hover:bg-sky-400/20"
+            className="key h-9 px-3 text-sm font-medium"
           >
             <Plus size={13} />
             Add Category
@@ -740,7 +803,7 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
           {skillsSection.categories.map((cat, idx) => (
             <div
               key={idx}
-              className="rounded-lg border border-white/10 bg-[#07090f]/70 p-4"
+              className="rounded-xl border border-(--key-line) bg-(--sheet-raised) p-4"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/6 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -750,10 +813,10 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
                   >
                     {ICON_OPTIONS[cat.iconName].icon}
                   </span>
-                  <span className="font-display text-sm font-semibold text-white">
+                  <span className="font-display text-base font-medium text-white">
                     {cat.title || `Category ${idx + 1}`}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-400">
                     ({cat.skills.length} skills)
                   </span>
                 </div>
@@ -792,7 +855,7 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
                     }
                     disabled={skillsSection.categories.length <= 1}
                     title="Delete skill category"
-                    className="rounded p-1 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300 disabled:pointer-events-none disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:pointer-events-none disabled:opacity-30"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -811,7 +874,7 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
 
                 <FieldRow label="Icon & Accent Color">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-md border border-white/10 bg-[#07090f] p-1">
+                    <div className="flex items-center gap-1 rounded-lg border border-(--key-line) bg-(--well) p-1">
                       {SKILL_ICON_NAMES.map((iconName) => {
                         const active = cat.iconName === iconName;
                         return (
@@ -854,7 +917,7 @@ export function SkillsEditor({ draft, onChange }: EditorProps) {
                         onChange={(e) =>
                           updateCategory(idx, { accentColor: e.target.value })
                         }
-                        className="h-7 w-24 px-2 font-mono text-xs"
+                        className="h-9 w-24 px-2 font-mono text-xs"
                       />
                     </div>
                   </div>
@@ -972,7 +1035,6 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="Projects & IDE"
         title="Projects Section Header"
         description="Controls the IDE showcase header and repository button copy."
       >
@@ -1021,7 +1083,6 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
       </SectionCard>
 
       <SectionCard
-        kicker="IDE Workspace Tree"
         title="Project Folders & Entries"
         description="Each folder maps to a directory under src/projects/ in the portfolio IDE. GitHub repo URLs also sync with live commit telemetry."
         actions={
@@ -1036,12 +1097,12 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                 }
               }}
               placeholder="New folder name..."
-              className="h-8 w-36 font-mono text-xs"
+              className="h-9 w-36 font-mono text-xs"
             />
             <button
               type="button"
               onClick={addCategoryFolder}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-400/10 px-2.5 font-mono text-xs font-medium text-sky-300 transition hover:bg-sky-400/20"
+              className="key h-9 px-3 text-sm font-medium"
             >
               <FolderPlus size={13} />
               Add Folder
@@ -1053,7 +1114,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
           {projectsSection.categories.map((cat, catIdx) => (
             <div
               key={catIdx}
-              className="rounded-xl border border-white/10 bg-[#07090f]/75 p-4"
+              className="rounded-xl border border-(--key-line) bg-(--sheet-raised) p-4"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/8 pb-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1069,7 +1130,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                       }))
                     }
                     aria-label="Folder label"
-                    className="h-7 w-36 px-2 font-mono text-xs"
+                    className="h-9 w-36 px-2 font-mono text-xs"
                   />
                   <ConsoleInput
                     value={cat.id}
@@ -1081,7 +1142,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                     }
                     aria-label="Folder id"
                     title="Folder ID"
-                    className="h-7 w-28 px-2 font-mono text-[11px] text-slate-400"
+                    className="h-9 w-28 px-2 font-mono text-xs text-slate-400"
                   />
                 </div>
 
@@ -1089,7 +1150,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                   <button
                     type="button"
                     onClick={() => addProjectToCategory(catIdx)}
-                    className="inline-flex items-center gap-1 rounded border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-400/20"
+                    className="key h-9 px-3 text-sm font-medium"
                   >
                     <Plus size={12} />
                     Add Project
@@ -1128,7 +1189,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                     }
                     disabled={projectsSection.categories.length <= 1}
                     title="Delete folder"
-                    className="rounded p-1 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300 disabled:pointer-events-none disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:pointer-events-none disabled:opacity-30"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -1136,7 +1197,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
               </div>
 
               {cat.projects.length === 0 ? (
-                <p className="py-3 text-center font-mono text-xs text-slate-500">
+                <p className="py-3 text-center font-mono text-xs text-slate-400">
                   Empty folder. Click &ldquo;Add Project&rdquo; above to create one.
                 </p>
               ) : (
@@ -1185,7 +1246,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                     return (
                       <div
                         key={projIdx}
-                        className="overflow-hidden rounded-lg border border-white/8 bg-[#0b0f17]/90"
+                        className="overflow-hidden rounded-lg border border-(--key-line) bg-(--sheet-raised)"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                           <button
@@ -1201,17 +1262,17 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                             ) : (
                               <ChevronRight
                                 size={14}
-                                className="shrink-0 text-slate-500"
+                                className="shrink-0 text-slate-400"
                               />
                             )}
-                            <span className="truncate font-display text-sm font-semibold text-white">
+                            <span className="truncate font-display text-base font-medium text-white">
                               {proj.title || "Untitled Project"}
                             </span>
-                            <span className="hidden truncate font-mono text-xs text-slate-500 sm:inline">
+                            <span className="hidden truncate font-mono text-xs text-slate-400 sm:inline">
                               {proj.filename}
                             </span>
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                              className={`rounded px-1.5 py-0.5 font-mono text-xs ${
                                 proj.status === "live"
                                   ? "bg-emerald-400/15 text-emerald-300"
                                   : proj.status === "working"
@@ -1222,7 +1283,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                               {proj.status}
                             </span>
                             {proj.featured && (
-                              <span className="rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                              <span className="rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-xs text-amber-300">
                                 featured
                               </span>
                             )}
@@ -1265,7 +1326,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                                 }))
                               }
                               title="Delete project"
-                              className="rounded p-1 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
+                              className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -1309,7 +1370,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                                       status: e.target.value as ProjectStatus,
                                     })
                                   }
-                                  className="h-9 w-full rounded-md border border-white/10 bg-[#07090f]/90 px-2.5 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/60"
+                                  className="console-select h-10 w-full rounded-lg border border-(--key-line) bg-(--well) px-3 text-sm text-slate-100"
                                 >
                                   <option value="live">live (with demo preview)</option>
                                   <option value="working">working (active)</option>
@@ -1326,7 +1387,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                                       Number(e.target.value),
                                     )
                                   }
-                                  className="h-9 w-full rounded-md border border-white/10 bg-[#07090f]/90 px-2.5 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/60"
+                                  className="console-select h-10 w-full rounded-lg border border-(--key-line) bg-(--well) px-3 text-sm text-slate-100"
                                 >
                                   {projectsSection.categories.map((c, i) => (
                                     <option key={c.id} value={i}>
@@ -1336,7 +1397,7 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                                 </select>
                               </FieldRow>
                               <FieldRow label="Featured Badge">
-                                <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-[#07090f]/90 px-3 font-mono text-xs text-slate-300">
+                                <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-(--key-line) bg-(--well) px-3 text-sm text-slate-300">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(proj.featured)}
@@ -1425,17 +1486,17 @@ export function ProjectsEditor({ draft, onChange }: EditorProps) {
                               />
                             </FieldRow>
 
-                            <details className="rounded-lg border border-white/8 bg-[#07090f]/60 p-3">
-                              <summary className="cursor-pointer font-mono text-xs font-medium text-sky-300 select-none">
+                            <details className="rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3">
+                              <summary className="cursor-pointer font-mono text-xs font-medium text-slate-300 select-none">
                                 System Architecture Layers (optional)
                               </summary>
                               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                                 {ARCHITECTURE_LAYERS.map((layer) => (
                                   <div
                                     key={layer}
-                                    className="rounded border border-white/6 bg-[#0b0f17]/70 p-2.5"
+                                    className="rounded border border-(--key-line) bg-(--sheet-raised) p-2.5"
                                   >
-                                    <span className="mb-2 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                                    <span className="mb-2 block text-sm font-medium text-slate-400">
                                       {layer}
                                     </span>
                                     <StringListEditor
@@ -1472,7 +1533,6 @@ export function ContactEditor({ draft, onChange }: EditorProps) {
   return (
     <div className="space-y-6">
       <SectionCard
-        kicker="Contact Section"
         title="Call to Action & Messaging"
         description="Contact cards automatically pull Email, GitHub, and LinkedIn from the Personal tab."
       >
@@ -1518,24 +1578,24 @@ export function ContactEditor({ draft, onChange }: EditorProps) {
         </div>
 
         <div className="mt-5 grid gap-3 border-t border-white/8 pt-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-white/8 bg-[#07090f]/65 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-sky-400">
+          <div className="rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3">
+            <span className="text-xs font-medium text-slate-300">
               Email Card
             </span>
             <p className="mt-1 truncate font-mono text-xs text-slate-200">
               {personal.email}
             </p>
           </div>
-          <div className="rounded-lg border border-white/8 bg-[#07090f]/65 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+          <div className="rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3">
+            <span className="text-xs font-medium text-slate-400">
               GitHub Card
             </span>
             <p className="mt-1 truncate font-mono text-xs text-slate-200">
               @{personal.githubUsername}
             </p>
           </div>
-          <div className="rounded-lg border border-white/8 bg-[#07090f]/65 p-3">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-sky-300">
+          <div className="rounded-lg border border-(--key-line) bg-(--sheet-raised) p-3">
+            <span className="text-xs font-medium text-slate-300">
               LinkedIn Card
             </span>
             <p className="mt-1 truncate font-mono text-xs text-slate-200">
@@ -1638,7 +1698,6 @@ export function RawJsonEditor({ draft, onChange }: EditorProps) {
 
   return (
     <SectionCard
-      kicker="portfolio.json"
       title="Raw JSON & Backup"
       description="Inspect, export, or bulk-import the entire portfolio schema."
       actions={
@@ -1646,14 +1705,14 @@ export function RawJsonEditor({ draft, onChange }: EditorProps) {
           <button
             type="button"
             onClick={handleSyncFromDraft}
-            className="rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white"
+            className="key h-9 px-3 text-sm font-medium"
           >
             Refresh from Draft
           </button>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white"
+            className="key h-9 px-3 text-sm font-medium"
           >
             {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
             {copied ? "Copied" : "Copy"}
@@ -1661,12 +1720,12 @@ export function RawJsonEditor({ draft, onChange }: EditorProps) {
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white"
+            className="key h-9 px-3 text-sm font-medium"
           >
             <Download size={12} />
             Export
           </button>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-xs text-slate-300 transition hover:border-white/20 hover:text-white">
+          <label className="key h-9 px-3 text-sm font-medium cursor-pointer">
             <Upload size={12} />
             Import
             <input
@@ -1696,14 +1755,14 @@ export function RawJsonEditor({ draft, onChange }: EditorProps) {
               {parseStatus.message}
             </p>
           ) : (
-            <span className="font-mono text-xs text-slate-500">
+            <span className="font-mono text-xs text-slate-400">
               Edit JSON directly and click Apply to validate into your draft.
             </span>
           )}
           <button
             type="button"
             onClick={handleApply}
-            className="rounded-md border border-sky-400/35 bg-sky-400/15 px-3.5 py-1.5 font-mono text-xs font-medium text-sky-200 transition hover:bg-sky-400/25"
+            className="key key-primary h-9 px-3 text-sm font-medium"
           >
             Apply JSON to Draft
           </button>

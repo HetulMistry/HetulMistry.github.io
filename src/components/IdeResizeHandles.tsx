@@ -12,10 +12,10 @@ import {
 type Corner = "tl" | "tr" | "bl" | "br";
 
 const CORNERS: { id: Corner; sx: -1 | 1; sy: -1 | 1; cls: string; cursor: string }[] = [
-  { id: "tl", sx: -1, sy: -1, cls: "-left-2 -top-2", cursor: "nwse-resize" },
-  { id: "tr", sx: 1, sy: -1, cls: "-right-2 -top-2", cursor: "nesw-resize" },
-  { id: "bl", sx: -1, sy: 1, cls: "-bottom-2 -left-2", cursor: "nesw-resize" },
-  { id: "br", sx: 1, sy: 1, cls: "-bottom-2 -right-2", cursor: "nwse-resize" },
+  { id: "tl", sx: -1, sy: -1, cls: "-left-3 -top-3", cursor: "nwse-resize" },
+  { id: "tr", sx: 1, sy: -1, cls: "-right-3 -top-3", cursor: "nesw-resize" },
+  { id: "bl", sx: -1, sy: 1, cls: "-bottom-3 -left-3", cursor: "nesw-resize" },
+  { id: "br", sx: 1, sy: 1, cls: "-bottom-3 -right-3", cursor: "nwse-resize" },
 ];
 
 /**
@@ -88,17 +88,17 @@ export function IdeResizeHandles() {
           onPointerCancel={end}
           onDoubleClick={resetIdeSize}
           style={{ cursor: c.cursor, touchAction: "none" }}
-          className={`group pointer-events-auto absolute z-[70] h-8 w-8 ${c.cls}`}
+          className={`group pointer-events-auto absolute z-[70] h-6 w-6 ${c.cls}`}
         >
           <span
-            className={`absolute h-[3px] w-5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.9)] transition-all group-hover:w-7 ${
+            className={`pointer-events-none absolute h-[3px] w-5 rounded-full bg-sky-400 group-hover:w-7 ${
               active === c.id ? "w-7 bg-sky-200" : ""
-            } ${c.sy < 0 ? "top-2" : "bottom-2"} ${c.sx < 0 ? "left-2" : "right-2"}`}
+            } ${c.sy < 0 ? "top-3" : "bottom-3"} ${c.sx < 0 ? "left-3" : "right-3"}`}
           />
           <span
-            className={`absolute h-5 w-[3px] rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.9)] transition-all group-hover:h-7 ${
+            className={`pointer-events-none absolute h-5 w-[3px] rounded-full bg-sky-400 group-hover:h-7 ${
               active === c.id ? "h-7 bg-sky-200" : ""
-            } ${c.sy < 0 ? "top-2" : "bottom-2"} ${c.sx < 0 ? "left-2" : "right-2"}`}
+            } ${c.sy < 0 ? "top-3" : "bottom-3"} ${c.sx < 0 ? "left-3" : "right-3"}`}
           />
         </button>
       ))}

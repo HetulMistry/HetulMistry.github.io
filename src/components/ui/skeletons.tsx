@@ -48,8 +48,8 @@ export function SpatialIDESkeleton() {
       {/* Terminal + Status Skeleton */}
       <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-2.5">
         <span className="skeleton-block h-3 w-28 rounded" />
-        <span className="font-mono text-[10px] tracking-wider text-sky-400/70">
-          INITIALIZING 3D RUNTIME...
+        <span className="font-mono text-[10px] text-sky-400/70">
+          Loading 3D workspace
         </span>
       </div>
     </div>
@@ -123,18 +123,18 @@ export function IdeBufferSkeleton() {
 
 export function AboutSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-6">
+    <div className="mx-auto max-w-7xl px-6 min-h-[2560px] md:min-h-[2430px] lg:min-h-[1900px]">
       <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-3">
           <span className="skeleton-block block h-3.5 w-32 rounded" />
           <span className="skeleton-block block h-9 w-80 max-w-full rounded" />
           <span className="skeleton-block block h-4 w-96 max-w-full rounded" />
         </div>
-        <div className="hidden h-44 w-64 shrink-0 rounded-xl border border-white/6 bg-white/1.5 lg:block" />
+        <div className="hidden h-44 w-64 shrink-0 lg:block" />
       </div>
       <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-4">
-          <div className="surface-card h-56 rounded-lg p-6">
+          <div className="surface-card h-80 rounded-lg p-6">
             <span className="skeleton-block mb-3 block h-6 w-44 rounded" />
             <span className="skeleton-block mb-4 block h-4 w-full rounded" />
             <div className="grid grid-cols-2 gap-4 pt-4">
@@ -143,11 +143,6 @@ export function AboutSkeleton() {
               <span className="skeleton-block h-10 rounded" />
               <span className="skeleton-block h-10 rounded" />
             </div>
-          </div>
-          <div className="surface-card h-36 rounded-lg p-5">
-            <span className="skeleton-block mb-3 block h-4 w-40 rounded" />
-            <span className="skeleton-block mb-2 block h-4 w-full rounded" />
-            <span className="skeleton-block block h-4 w-3/4 rounded" />
           </div>
         </div>
         <div className="surface-card h-[380px] rounded-lg p-6">
@@ -161,7 +156,7 @@ export function AboutSkeleton() {
           </div>
         </div>
       </div>
-      <div className="surface-card mt-10 h-52 rounded-lg p-6">
+      <div className="mt-10 h-52 border-t border-white/8 pt-10">
         <span className="skeleton-block mb-4 block h-5 w-36 rounded" />
         <span className="skeleton-block block h-28 w-full rounded" />
       </div>
@@ -171,18 +166,18 @@ export function AboutSkeleton() {
 
 export function SkillsSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-6">
+    <div className="mx-auto max-w-7xl px-6 min-h-[2260px] md:min-h-[1840px] lg:min-h-[1920px]">
       <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-3">
           <span className="skeleton-block block h-3.5 w-24 rounded" />
           <span className="skeleton-block block h-9 w-80 max-w-full rounded" />
           <span className="skeleton-block block h-4 w-96 max-w-full rounded" />
         </div>
-        <div className="hidden h-44 w-64 shrink-0 rounded-xl border border-white/6 bg-white/1.5 lg:block" />
+        <div className="hidden h-44 w-64 shrink-0 lg:block" />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="surface-card divide-y divide-white/8 rounded-lg px-6">
         {[0, 1, 2, 3].map((idx) => (
-          <div key={idx} className="surface-card h-48 rounded-lg p-6">
+          <div key={idx} className="h-32 py-6">
             <span className="skeleton-block mb-3 block h-5 w-44 rounded" />
             <span className="skeleton-block mb-5 block h-4 w-full rounded" />
             <div className="flex flex-wrap gap-2">
@@ -200,20 +195,18 @@ export function SkillsSkeleton() {
 
 export function ContactSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-6">
-      <div className="grid gap-8 border-y border-white/10 py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+    <div className="mx-auto max-w-7xl px-6 min-h-[1170px] md:min-h-[1010px] lg:min-h-[1150px]">
+      <div className="grid gap-8 py-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div className="space-y-3">
           <span className="skeleton-block block h-3.5 w-24 rounded" />
           <span className="skeleton-block block h-8 w-72 max-w-full rounded" />
           <span className="skeleton-block block h-4 w-full rounded" />
           <span className="skeleton-block mt-4 block h-9 w-48 rounded" />
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="surface-card divide-y divide-white/8 rounded-lg px-4">
           {[0, 1, 2].map((idx) => (
-            <div key={idx} className="surface-card h-32 rounded-lg p-5">
-              <span className="skeleton-block mb-6 block h-5 w-5 rounded" />
-              <span className="skeleton-block mb-2 block h-4 w-20 rounded" />
-              <span className="skeleton-block block h-3 w-24 rounded" />
+            <div key={idx} className="flex h-16 items-center px-2">
+              <span className="skeleton-block block h-4 w-48 rounded" />
             </div>
           ))}
         </div>
