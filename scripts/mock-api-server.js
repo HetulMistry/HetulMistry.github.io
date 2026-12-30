@@ -9,21 +9,9 @@ const PORT = 3000;
 const MOCK_TOTAL_COMMITS = 450;
 
 const MOCK_COMMITS = {
-  "portfolio-website": [
-    { hash: "6d6a095", message: "Merge branch 'feat/ui-enhancements'" },
-    { hash: "3373650", message: "feat: add git contribution graph" },
-  ],
-  "subscription-tracker": [
-    { hash: "03e422c", message: "fix: update footer url for portfolio" },
-  ],
-  "notion-clone": [
-    { hash: "480a14f", message: "chore: upgrade next.js to 16.2.7" },
-  ],
-  "url-shortener": [
-    { hash: "725768e", message: "feat: implement full backend stack" },
-  ],
-  test: [
-    { hash: "main", message: "Config files for my GitHub profile." },
+  stylenome: [
+    { hash: "b24afba", message: "feat(web): add an About page" },
+    { hash: "978a5e1", message: "feat(web): add guides on colors and fonts" },
   ],
 };
 
@@ -40,7 +28,7 @@ const routes = {
       JSON.stringify({
         username: "HetulMistry",
         totalCommits: MOCK_TOTAL_COMMITS,
-        reposChecked: 5,
+        reposChecked: 1,
       }),
     );
   },

@@ -126,7 +126,7 @@ export function RuntimeFallback({ onActivate }: RuntimeFallbackProps) {
               <span className="css3d-dot bg-[#ff5f57]" />
               <span className="css3d-dot bg-[#ffbd2e]" />
               <span className="css3d-dot bg-[#28c840]" />
-              <span className="css3d-path">src › projects › portfolio.tsx</span>
+              <span className="css3d-path">src › projects › stylenome.tsx</span>
             </div>
 
             <div

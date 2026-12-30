@@ -66,14 +66,8 @@ async function setupApiMocks(page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        "portfolio-website": [
-          { hash: "a1b2c3d", message: "perf: achieve locked 60fps runtime" },
-        ],
-        "url-shortener": [
-          { hash: "725768e", message: "feat: implement full backend stack" },
-        ],
-        "notion-clone": [
-          { hash: "480a14f", message: "chore: upgrade next.js" },
+        stylenome: [
+          { hash: "b24afba", message: "feat(web): add an About page" },
         ],
       }),
     }),
@@ -291,8 +285,12 @@ async function runTests() {
       assert.equal(ideIdlePerf.dropped, 0, `IDE idle dropped frames: ${ideIdlePerf.dropped}`);
 
       // Interact inside docked 3D IDE: select file in explorer
-      await page.getByRole("button", { name: "url-shortener.tsx" }).click();
-      await page.waitForSelector("text=URL Shortener", { timeout: 5000 });
+      const explorer = page.getByRole("complementary", { name: "Workspace file explorer" });
+      const projectHeading = page.getByRole("heading", { name: "Stylenome", exact: true });
+      await explorer.getByRole("button", { name: "about.json" }).click();
+      await projectHeading.waitFor({ state: "detached", timeout: 5000 });
+      await explorer.getByRole("button", { name: "stylenome.tsx" }).click();
+      await projectHeading.waitFor({ state: "visible", timeout: 5000 });
 
       // Toggle Architecture / Preview tabs
       await page.getByRole("button", { name: "Architecture" }).click();
@@ -302,9 +300,12 @@ async function runTests() {
       // Open Terminal via button & run commands + autocomplete
       await page.getByRole("button", { name: "Terminal", exact: true }).click();
       const termInput = page.getByLabel("IDE terminal command input");
-      await termInput.fill("open notion-clone.tsx");
+      await termInput.fill("open about.json");
       await termInput.press("Enter");
-      await page.waitForSelector("text=Notion Clone", { timeout: 5000 });
+      await projectHeading.waitFor({ state: "detached", timeout: 5000 });
+      await termInput.fill("open stylenome.tsx");
+      await termInput.press("Enter");
+      await projectHeading.waitFor({ state: "visible", timeout: 5000 });
 
       await termInput.fill("skills redis");
       await termInput.press("Enter");

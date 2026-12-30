@@ -506,7 +506,7 @@ export const IdeTerminal = memo(function IdeTerminal({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type a command (try: help, whoami, ls, open url-shortener, git log)..."
+              placeholder="Type a command (try: help, whoami, ls, open stylenome, git log)..."
               aria-label="IDE terminal command input"
               spellCheck={false}
               autoComplete="off"
