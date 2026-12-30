@@ -26,6 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
         JSON.stringify({
           message: error.message,
           stack: error.stack,
+          path: window.location.pathname,
           componentStack: info.componentStack,
         }),
       );
