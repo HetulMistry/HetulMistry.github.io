@@ -129,7 +129,10 @@ function EmbeddedPreview({
   const hasDemoUrl = project.status === "live" && !!project.demo;
   const selfEmbedded = hasDemoUrl && isSelfEmbedDemo(project.demo);
   const canRenderIframe =
-    hasDemoUrl && !selfEmbedded && (settledForPreview || manualOpen);
+    hasDemoUrl &&
+    !project.previewImage &&
+    !selfEmbedded &&
+    (settledForPreview || manualOpen);
   const displayUrl = hasDemoUrl
     ? project.demo!.replace(/^https?:\/\//, "")
     : `github.com/${project.repo?.replace("https://github.com/", "") ?? ""}`;
@@ -152,15 +155,17 @@ function EmbeddedPreview({
 
         {hasDemoUrl && (
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setIframeKey((k) => k + 1)}
-              title="Reload preview"
-              aria-label="Reload preview"
-              className="rounded border border-white/8 bg-white/4 p-1.5 text-slate-400 transition hover:border-white/15 hover:text-white"
-            >
-              <RotateCcw size={12} />
-            </button>
+            {!project.previewImage && (
+              <button
+                type="button"
+                onClick={() => setIframeKey((k) => k + 1)}
+                title="Reload preview"
+                aria-label="Reload preview"
+                className="rounded border border-white/8 bg-white/4 p-1.5 text-slate-400 transition hover:border-white/15 hover:text-white"
+              >
+                <RotateCcw size={12} />
+              </button>
+            )}
             <a
               href={project.demo}
               target="_blank"
@@ -182,7 +187,23 @@ function EmbeddedPreview({
             : "aspect-16/9 max-h-[260px]"
         }`}
       >
-        {canRenderIframe ? (
+        {hasDemoUrl && project.previewImage ? (
+          <a
+            href={project.demo}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${project.title} live site`}
+            className="block h-full w-full"
+          >
+            <img
+              src={project.previewImage}
+              alt={`${project.title} homepage`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover object-top"
+            />
+          </a>
+        ) : canRenderIframe ? (
           <iframe
             key={iframeKey}
             src={project.demo}

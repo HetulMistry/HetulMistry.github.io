@@ -40,6 +40,8 @@ export interface Project {
   architecture?: Partial<Record<ArchitectureLayer, string[]>>;
   repo?: string;
   demo?: string;
+  /** Screenshot shown instead of an iframe, for demos that block embedding. */
+  previewImage?: string;
   status: ProjectStatus;
   featured?: boolean;
 }
@@ -518,6 +520,12 @@ export function validatePortfolioContent(
 
         const repo = readOptionalString(proj, "repo", path, errors);
         const demo = readOptionalString(proj, "demo", path, errors);
+        const previewImage = readOptionalString(
+          proj,
+          "previewImage",
+          path,
+          errors,
+        );
         const featured =
           typeof proj.featured === "boolean" ? proj.featured : undefined;
 
@@ -531,6 +539,7 @@ export function validatePortfolioContent(
           ...(architecture ? { architecture } : {}),
           ...(repo ? { repo } : {}),
           ...(demo ? { demo } : {}),
+          ...(previewImage ? { previewImage } : {}),
           status,
           ...(featured ? { featured } : {}),
         };
