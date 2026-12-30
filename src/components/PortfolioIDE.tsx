@@ -1,5 +1,8 @@
+import { Link } from "react-router-dom";
+import { STYLENOME_ROUTE } from "@/data/seoRoutes";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m, type PanInfo } from "framer-motion";
+import { PALETTE_KEYS } from "@/lib/shortcuts";
 import { MotionProvider } from "@/lib/motion";
 import { IdeBufferSkeleton } from "@/components/ui/skeletons";
 import {
@@ -8,12 +11,17 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileCode2,
   FileJson,
   FileText,
   FolderOpen,
   FolderTree,
   GitBranch,
+  GitCommitHorizontal,
+  Globe,
   Mail,
+  Maximize2,
+  Minus,
   Search,
   Terminal as TerminalIcon,
   X,
@@ -36,7 +44,15 @@ import {
 } from "@/components/IdeTerminal";
 import { portfolioData, type Project } from "@/data/portfolioData";
 import { useActivityData, type ActivityCommit } from "@/hooks/useActivityData";
+import { openInBrowser, openPlayground, setExpanded } from "@/lib/ide/browserStore";
+import { findEgg } from "@/lib/eggs";
+import { languageFor } from "@/lib/ide/highlight";
+import { parseCommitId, parseSourceId } from "@/lib/ide/repoSource";
+import { SourceExplorer } from "@/components/ide/SourceExplorer";
 
+const IdeBrowser = lazy(() => import("@/components/ide/BrowserPanel"));
+const SourceView = lazy(() => import("@/components/ide/SourceView"));
+const CommitView = lazy(() => import("@/components/ide/CommitView"));
 const About = lazy(() => import("@/components/About"));
 const Skills = lazy(() => import("@/components/Skills"));
 const Contact = lazy(() => import("@/components/Contact"));
@@ -50,6 +66,18 @@ const ALL_FOLDER_IDS = [
   ...categories.map((c) => c.id),
 ];
 
+/** Buffers that manage their own scrolling and need a fixed height. */
+const isToolBuffer = (fileId: WorkspaceFileId) => /^(browser$|source:|commit:)/.test(fileId);
+
+/** The project a buffer belongs to, or the first one when it has none. */
+function projectIdFor(fileId: WorkspaceFileId): string | undefined {
+  return (
+    parseSourceId(fileId)?.projectId ??
+    parseCommitId(fileId)?.projectId ??
+    (projectMap.get(fileId.replace("project:", "")) ?? allProjects[0])?.id
+  );
+}
+
 export interface WorkspaceFileMeta {
   id: WorkspaceFileId;
   label: string;
@@ -58,6 +86,27 @@ export interface WorkspaceFileMeta {
 }
 
 function getWorkspaceFileMeta(fileId: WorkspaceFileId): WorkspaceFileMeta {
+  if (fileId === "browser") {
+    return { id: fileId, label: "Browser", breadcrumb: "workspace > browser", language: "Web" };
+  }
+  const source = parseSourceId(fileId);
+  if (source) {
+    return {
+      id: fileId,
+      label: source.path.split("/").pop()!,
+      breadcrumb: [source.projectId, ...source.path.split("/")].join(" > "),
+      language: languageFor(source.path),
+    };
+  }
+  const commit = parseCommitId(fileId);
+  if (commit) {
+    return {
+      id: fileId,
+      label: commit.sha.slice(0, 7),
+      breadcrumb: `${commit.projectId} > commits > ${commit.sha.slice(0, 7)}`,
+      language: "Diff",
+    };
+  }
   if (fileId === "about") {
     return {
       id: fileId,
@@ -106,6 +155,10 @@ function getWorkspaceFileMeta(fileId: WorkspaceFileId): WorkspaceFileMeta {
 }
 
 function WorkspaceFileIcon({ fileId }: { fileId: WorkspaceFileId }) {
+  if (fileId === "browser") return <Globe size={14} className="shrink-0 text-sky-400" />;
+  if (fileId.startsWith("commit:")) {
+    return <GitCommitHorizontal size={14} className="shrink-0 text-amber-400" />;
+  }
   if (fileId === "about") {
     return <FileJson size={14} className="shrink-0 text-amber-400" />;
   }
@@ -155,16 +208,56 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
   showTabs?: boolean;
 }) {
   const activeMeta = getWorkspaceFileMeta(activeFile);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rail = tabsRef.current;
+    const active = rail?.querySelector<HTMLElement>('[aria-current="true"]')?.parentElement;
+    if (!rail || !active) return;
+    const left = active.offsetLeft;
+    if (left < rail.scrollLeft) rail.scrollLeft = left;
+    else if (left + active.offsetWidth > rail.scrollLeft + rail.clientWidth) {
+      rail.scrollLeft = left + active.offsetWidth - rail.clientWidth;
+    }
+  }, [activeFile]);
 
   return (
     <div className="flex h-full w-full flex-col bg-[#0a0e16]/98">
       {/* Title Bar */}
       <div className="flex h-[44px] items-center justify-between gap-3 border-b border-white/8 px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex shrink-0 gap-1.5" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/85" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]/85" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/85" />
+          <div className="ide-lights group/lights -ml-1 flex shrink-0">
+            {[
+              {
+                label: `Close ${activeMeta.label} tab`,
+                color: "bg-[#ff5f57]/85",
+                icon: X,
+                run: () => {
+                  if (openTabs.length > 1) onCloseTab(activeFile);
+                  else findEgg("lasttab");
+                },
+              },
+              {
+                label: terminalOpen ? "Minimize terminal" : "Restore terminal",
+                color: "bg-[#ffbd2e]/85",
+                icon: Minus,
+                run: onToggleTerminal,
+              },
+              {
+                label: "Browser in a large window",
+                color: "bg-[#28c840]/85",
+                icon: Maximize2,
+                run: () => {
+                  onOpenFile("browser");
+                  setExpanded(true);
+                },
+              },
+            ].map(({ label, color, icon: Icon, run }) => (
+              <button key={color} type="button" title={label} aria-label={label} onClick={run} className="grid h-6 w-[18px] place-items-center">
+                <span className={`grid h-3 w-3 place-items-center rounded-full ${color}`}>
+                  <Icon size={8} strokeWidth={3} className="text-[#000]/70 opacity-0 group-focus-within/lights:opacity-100 group-hover/lights:opacity-100" />
+                </span>
+              </button>
+            ))}
           </div>
           <span className="truncate font-mono text-xs text-slate-400 select-none">
             ~/{portfolioData.personal.githubUsername}
@@ -184,12 +277,21 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
             className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-sky-400/35 hover:text-white"
           >
             <Search size={12} className="text-sky-400" />
-            <span className="hidden sm:inline">Go to file / command</span>
+            <span className="hidden lg:inline">Go to file / command</span>
             <kbd className="rounded border border-white/10 bg-white/5 px-1 text-[10px] text-slate-400">
-              ⌘K
+              {PALETTE_KEYS}
             </kbd>
           </button>
 
+          <button
+            type="button"
+            onClick={() => onOpenFile("browser")}
+            aria-label="Open IDE browser"
+            aria-pressed={activeFile === "browser"}
+            className="inline-flex items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-400/10 px-2.5 py-1 font-mono text-[11px] text-sky-300 transition hover:border-sky-400/60 hover:bg-sky-400/20 aria-pressed:bg-sky-400/20"
+          >
+            <Globe size={13} /> Browser
+          </button>
           <button
             type="button"
             onClick={onToggleTerminal}
@@ -211,9 +313,10 @@ export const IdeHeaderPanel = memo(function IdeHeaderPanel({
       {/* Tabs Strip */}
       {showTabs && (
         <div
+          ref={tabsRef}
           role="group"
           aria-label="Open workspace tabs"
-          className="scrollbar-none flex h-[38px] items-center overflow-x-auto border-b border-white/8 bg-[#080b11]/85"
+          className="scrollbar-none relative flex h-[38px] items-center overflow-x-auto border-b border-white/8 bg-[#080b11]/85"
         >
           {openTabs.map((tabId) => {
             const meta = getWorkspaceFileMeta(tabId);
@@ -262,6 +365,7 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
   activeFile: WorkspaceFileId;
   onOpenFile: (fileId: WorkspaceFileId) => void;
 }) {
+  const sourceProject = projectIdFor(activeFile);
   const handleTreeSelect = useCallback(
     (id: string) => {
       if (id === "about" || id === "skills" || id === "contact") {
@@ -280,7 +384,7 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
       aria-label="Workspace file explorer"
       className="flex h-full w-full flex-col border-r border-white/8 bg-[#080b11]/98"
     >
-      <div className="border-b border-white/6 px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      <div className="border-b border-white/6 px-4 py-2.5 font-mono text-[11px] font-semibold text-slate-500">
         Explorer
       </div>
       <div className="flex-1 overflow-y-auto py-2">
@@ -292,7 +396,7 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
           }
           initialExpandedItems={ALL_FOLDER_IDS}
           sort="none"
-          className="text-sm"
+          className="h-auto text-sm [&_[data-slot=scroll-area-viewport]>div]:block!"
         >
           <Folder
             value="workspace-root"
@@ -362,6 +466,13 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
                           {p.status === "live" && p.demo && (
                             <>
                               <ContextMenuSeparator />
+                              <ContextMenuItem onSelect={() => {
+                                openInBrowser(p.demo!);
+                                onOpenFile("browser");
+                              }}>
+                                <Globe />
+                                Open in IDE browser
+                              </ContextMenuItem>
                               <ContextMenuItem
                                 onSelect={() => window.open(p.demo, "_blank")}
                               >
@@ -413,6 +524,28 @@ export const IdeExplorerPanel = memo(function IdeExplorerPanel({
             </File>
           </Folder>
         </Tree>
+        {sourceProject && (
+          <div className="mt-3">
+            <SourceExplorer
+              projectId={sourceProject}
+              activeFile={activeFile}
+              onOpenFile={onOpenFile}
+            />
+          </div>
+        )}
+        <div className="mx-3 border-t border-white/8 pt-3">
+          <div className="mb-1 px-1 font-mono text-[11px] font-semibold text-slate-500">
+            Playground
+          </div>
+          <button
+            type="button"
+            onClick={() => { openPlayground("source"); onOpenFile("browser"); }}
+            className="flex w-full items-center gap-2 px-2 py-1.5 font-mono text-xs text-slate-300 hover:bg-white/4 hover:text-white"
+          >
+            <FileCode2 size={14} className="text-amber-400" />
+            index.html
+          </button>
+        </div>
       </div>
     </aside>
   );
@@ -423,11 +556,14 @@ export const IdeEditorPanel = memo(function IdeEditorPanel({
   activityData,
   isLoading,
   deferPreview = false,
+  browserOpen = false,
 }: {
   activeFile: WorkspaceFileId;
   activityData: Record<string, ActivityCommit[]>;
   isLoading: boolean;
   deferPreview?: boolean;
+  /** Keeps loaded pages alive behind other files while the browser tab exists. */
+  browserOpen?: boolean;
 }) {
   const activeProject = useMemo(() => {
     if (!activeFile.startsWith("project:")) return null;
@@ -438,6 +574,13 @@ export const IdeEditorPanel = memo(function IdeEditorPanel({
   return (
     <div className="h-full w-full overflow-y-auto bg-[#0b0f17]/98">
       <Suspense fallback={<IdeBufferSkeleton />}>
+        {(browserOpen || activeFile === "browser") && (
+          <div hidden={activeFile !== "browser"} className="h-full">
+            <IdeBrowser />
+          </div>
+        )}
+        {activeFile.startsWith("source:") && <SourceView fileId={activeFile} />}
+        {activeFile.startsWith("commit:") && <CommitView fileId={activeFile} />}
         {activeFile === "about" && <About embedded />}
         {activeFile === "skills" && <Skills embedded />}
         {activeFile === "contact" && <Contact embedded />}
@@ -473,10 +616,10 @@ export const IdeStatusPanel = memo(function IdeStatusPanel({
           <GitBranch size={11} />
           main
         </span>
-        <span className="hidden sm:inline">{allProjects.length + 3} workspace files</span>
+        <span className="hidden sm:inline">{allProjects.length + 4} workspace files</span>
       </div>
       <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-        <span className="hidden sm:inline">UTF-8</span>
+        {activeFile !== "browser" && <span className="hidden sm:inline">UTF-8</span>}
         <span className="text-slate-300">{activeMeta.language}</span>
         <button
           type="button"
@@ -513,7 +656,12 @@ function PocketIDE(props: PortfolioIDEProps & {
   activityData: Record<string, ActivityCommit[]>;
   isLoading: boolean;
 }) {
-  const { files, activeFile, onOpenFile } = props;
+  const { activeFile, onOpenFile } = props;
+  // Source files and commits join the rail only while they are open.
+  const files = useMemo(
+    () => (props.files.includes(activeFile) ? props.files : [activeFile, ...props.files]),
+    [activeFile, props.files],
+  );
   const index = Math.max(0, files.indexOf(activeFile));
   const [sheet, setSheet] = useState(false);
   const [dir, setDir] = useState(1);
@@ -531,7 +679,12 @@ function PocketIDE(props: PortfolioIDEProps & {
 
   useEffect(() => {
     const el = railRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
-    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    // Moves the strip only. scrollIntoView would also pull the page down on load.
+    const strip = el?.parentElement;
+    strip?.scrollTo?.({
+      left: el!.offsetLeft - (strip.clientWidth - el!.offsetWidth) / 2,
+      behavior: "smooth",
+    });
   }, [activeFile]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
@@ -540,10 +693,10 @@ function PocketIDE(props: PortfolioIDEProps & {
   };
 
   return (
-    <div className="surface-card relative overflow-visible rounded-2xl border border-white/12 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)]">
+    <div className="touch-ide surface-card relative overflow-visible rounded-2xl border border-white/12">
       {/* Compact title bar */}
-      <div className="flex h-11 items-center justify-between gap-2 rounded-t-2xl border-b border-white/8 bg-[#0a0e16] px-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex h-14 items-center justify-between gap-2 rounded-t-2xl border-b border-white/8 bg-[#0a0e16] px-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="flex shrink-0 gap-1" aria-hidden>
             <span className="h-2 w-2 rounded-full bg-[#ff5f57]/85" />
             <span className="h-2 w-2 rounded-full bg-[#ffbd2e]/85" />
@@ -555,9 +708,18 @@ function PocketIDE(props: PortfolioIDEProps & {
         </div>
         <button
           type="button"
+          onClick={() => onOpenFile("browser")}
+          aria-label="Open IDE browser"
+          aria-pressed={activeFile === "browser"}
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-400/10 px-2 font-mono text-[11px] text-sky-300"
+        >
+          <Globe size={14} /> Browser
+        </button>
+        <button
+          type="button"
           onClick={props.onSearchClick}
           aria-label="Search files and commands"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/4 text-sky-400"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/4 text-sky-400"
         >
           <Search size={14} />
         </button>
@@ -574,7 +736,7 @@ function PocketIDE(props: PortfolioIDEProps & {
                 type="button"
                 aria-current={active}
                 onClick={() => { setDir(files.indexOf(id) > index ? 1 : -1); onOpenFile(id); }}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition ${
+                className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 font-mono text-xs transition ${
                   active
                     ? "border-sky-400/50 bg-sky-400/15 text-white"
                     : "border-white/8 bg-white/3 text-slate-400"
@@ -588,11 +750,13 @@ function PocketIDE(props: PortfolioIDEProps & {
         </div>
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 h-px bg-sky-400 transition-all duration-300"
-          style={{ width: `${((index + 1) / files.length) * 100}%` }}
+          className="absolute bottom-0 left-0 h-px w-full origin-left bg-sky-400 transition-transform duration-300"
+          style={{ transform: `scaleX(${(index + 1) / files.length})` }}
         />
       </div>
 
+      {/* The dock sticks within this box, so it can never cover the file rail. */}
+      <div className="relative">
       {/* Swipeable editor */}
       <div className="relative min-h-[460px] overflow-hidden bg-[#0b0f17]">
         <AnimatePresence initial={false} mode="popLayout" custom={dir}>
@@ -603,12 +767,13 @@ function PocketIDE(props: PortfolioIDEProps & {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: dir * -48 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            drag="x"
+            className={isToolBuffer(activeFile) ? "h-[clamp(460px,68svh,680px)]" : undefined}
+            drag={isToolBuffer(activeFile) ? false : "x"}
             dragDirectionLock
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.18}
             onDragEnd={onDragEnd}
-            style={{ touchAction: "pan-y" }}
+            style={{ touchAction: isToolBuffer(activeFile) ? "auto" : "pan-y" }}
           >
             <IdeEditorPanel
               activeFile={activeFile}
@@ -631,7 +796,7 @@ function PocketIDE(props: PortfolioIDEProps & {
       />
 
       {/* Thumb dock */}
-      <div className="sticky bottom-3 z-30 mx-auto -mb-5 mt-3 flex w-fit items-center gap-1 rounded-full border border-white/12 bg-[#0a0e16]/92 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
+      <div className="sticky bottom-3 z-30 mx-auto -mb-5 mt-3 flex w-fit items-center gap-1 rounded-full border border-white/12 bg-[#0a0e16] p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.9)]">
         <button type="button" onClick={() => setSheet(true)} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] text-slate-200 active:bg-white/10">
           <FolderTree size={15} className="text-sky-400" /> Files
         </button>
@@ -656,6 +821,7 @@ function PocketIDE(props: PortfolioIDEProps & {
           <TerminalIcon size={16} />
         </button>
       </div>
+      </div>
 
       {/* Explorer bottom sheet */}
       <AnimatePresence>
@@ -664,7 +830,7 @@ function PocketIDE(props: PortfolioIDEProps & {
             <m.button
               type="button"
               aria-label="Close file explorer"
-              className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px]"
+              className="fixed inset-0 z-[60] bg-black/70"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setSheet(false)}
             />
@@ -701,6 +867,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
   const mobileFiles: WorkspaceFileId[] = useMemo(
     () => [
       ...allProjects.map((p) => `project:${p.id}` as WorkspaceFileId),
+      "browser",
       "about",
       "skills",
       "contact",
@@ -716,11 +883,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
         className="section-shell"
       >
       <div id="workspace" className="mx-auto max-w-7xl px-6">
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.4 }}
+        <div
           className="section-heading"
         >
           <span className="section-kicker">
@@ -728,7 +891,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
           </span>
           <h2>{portfolioData.projectsSection.subtitle}</h2>
           <p>{portfolioData.projectsSection.description}</p>
-        </m.div>
+        </div>
 
         {isPhone ? (
           <PocketIDE
@@ -738,7 +901,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             isLoading={isLoading}
           />
         ) : (
-        <div className="surface-card flex flex-col overflow-hidden rounded-xl border border-white/12 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)]">
+        <div className="touch-ide surface-card flex flex-col overflow-hidden rounded-xl border border-white/12">
           <IdeHeaderPanel
             activeFile={props.activeFile}
             openTabs={props.openTabs}
@@ -749,7 +912,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             onSearchClick={props.onSearchClick}
           />
 
-          <div className="flex min-h-[600px] flex-1">
+          <div className="flex h-[clamp(520px,70svh,800px)]">
             <div className="hidden w-60 shrink-0 md:block">
               <IdeExplorerPanel
                 activeFile={props.activeFile}
@@ -758,11 +921,12 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             </div>
 
             <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex-1 overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-hidden">
                 <IdeEditorPanel
                   activeFile={props.activeFile}
                   activityData={activityData}
                   isLoading={isLoading}
+                  browserOpen={props.openTabs.includes("browser")}
                 />
               </div>
               <IdeTerminal
@@ -777,7 +941,7 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
             </div>
           </div>
 
-          <div className="h-[30px]">
+          <div className="h-[30px] pointer-coarse:h-11">
             <IdeStatusPanel
               activeFile={props.activeFile}
               terminalOpen={props.terminalOpen}
@@ -787,12 +951,18 @@ export default function PortfolioIDE(props: PortfolioIDEProps) {
         </div>
         )}
 
-        <div className="mt-12 md:mt-8">
+        <div className="mt-12 flex flex-wrap gap-3 md:mt-8">
+          <Link
+            to={STYLENOME_ROUTE.path}
+            className="key key-primary h-12 px-5 text-sm font-semibold"
+          >
+            How Stylenome works
+          </Link>
           <a
             href={`${portfolioData.personal.githubProfileUrl}?tab=repositories`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/4 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/8"
+            className="key h-12 gap-2 px-5 text-sm font-semibold"
           >
             <GitBranch size={17} />
             {portfolioData.projectsSection.viewAllReposText}

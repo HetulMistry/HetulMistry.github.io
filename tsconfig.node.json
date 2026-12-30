@@ -23,6 +23,11 @@
   },
   "include": [
     "vite.config.ts",
+    "api/_lib/browser.ts",
+    "api/_lib/browserPolicy.ts",
+    "src/lib/ide/browserPolicy.ts",
+    "api/browser/page.ts",
+    "server/browser/*.ts",
     "api/_lib/console.ts",
     "api/_lib/portfolio.ts",
     "src/data/portfolioSchema.ts",

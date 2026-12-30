@@ -27,3 +27,4 @@ stats.html
 .vercel
 .vercel
 .env*
+dist-browser

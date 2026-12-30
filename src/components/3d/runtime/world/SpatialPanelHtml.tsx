@@ -145,7 +145,8 @@ export function SpatialPanelHtml({
 
     const container = document.createElement("div");
     container.style.cssText =
-      "position:absolute;top:0;left:0;pointer-events:none;overflow:hidden;";
+      // clip, not hidden: a hidden box still scrolls when an input inside it takes focus.
+      "position:absolute;top:0;left:0;pointer-events:none;overflow:clip;";
     elRef.current = container;
 
     const currentRoot = ReactDOM.createRoot(container);

@@ -5,6 +5,9 @@
   "functions": {
     "api/github/*.ts": {
       "includeFiles": "src/data/portfolio.json"
+    },
+    "api/browser/*.ts": {
+      "includeFiles": "src/data/portfolio.json"
     }
   },
   "rewrites": [
