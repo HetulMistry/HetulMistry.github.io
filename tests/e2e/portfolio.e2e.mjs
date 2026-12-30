@@ -225,7 +225,7 @@ async function runTests() {
       page.on("pageerror", (e) => pageErrors.push(String(e)));
 
       await page.goto(PREVIEW_URL, { waitUntil: "domcontentloaded" });
-      await page.waitForSelector(".runtime-3d-on canvas", { timeout: 10000 });
+      await page.waitForSelector(".runtime-3d-on canvas[data-engine]", { timeout: 10000 });
       await page.waitForTimeout(1000);
 
       // Verify Hero state: 0 iframes mounted prematurely, 5 spatial panels active
@@ -313,22 +313,22 @@ async function runTests() {
 
       // Close a tab & verify tab switching
       await page.getByLabel("Close skills.ts").click();
-      assert.equal(await page.getByLabel("Close skills.ts").count(), 0);
+      await page.getByLabel("Close skills.ts").waitFor({ state: "detached", timeout: 3000 });
 
       // Context menu right-click on interactive section heading
       await page.locator("#projects .section-heading").click({ button: "right", position: { x: 20, y: 20 } });
-      await page.waitForSelector("text=Back to Top", { timeout: 3000 });
+      await page.waitForSelector("text=Back to top", { timeout: 3000 });
       await page.keyboard.press("Escape");
 
       // Command Palette (Ctrl+K)
       await page.keyboard.press("Control+k");
       const paletteInput = page.getByPlaceholder(
-        "Search sections, IDE files, or terminal commands...",
+        "Search or jump to",
       );
       await paletteInput.waitFor({ state: "visible", timeout: 5000 });
       await paletteInput.fill("contact.tsx");
       await paletteInput.press("Enter");
-      await page.waitForSelector("text=Let's build something together.", { timeout: 5000 });
+      await page.waitForSelector("text=Open to internships and full-stack roles", { timeout: 5000 });
 
       // Wheel scroll to #about and #contact + verify smooth zero-longtask scroll
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -349,7 +349,7 @@ async function runTests() {
       await page.getByRole("button", { name: /Copy JSON/i }).click();
       await page.waitForSelector("text=Copied", { timeout: 3000 });
 
-      const cell = page.locator("#about rect[data-date]").first();
+      const cell = page.locator("#about [data-date][data-level='4']").last();
       await cell.waitFor({ state: "visible", timeout: 5000 });
       await cell.hover();
       await page.locator("#about [role='tooltip']").waitFor({ state: "visible", timeout: 3000 });
@@ -405,7 +405,7 @@ async function runTests() {
       await page
         .locator('[aria-label="RUNTIME Spatial IDE preview"] >> visible=true')
         .waitFor({ state: "visible", timeout: 5000 });
-      assert.equal(await page.locator("canvas").count(), 0, "No WebGL canvas on mobile");
+      assert.equal(await page.locator("canvas[data-engine]").count(), 0, "No WebGL canvas on mobile");
 
       // Check horizontal overflow
       const hasOverflow = await page.evaluate(

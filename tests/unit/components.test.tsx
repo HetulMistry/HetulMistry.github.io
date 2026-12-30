@@ -1,13 +1,14 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IdeTerminal } from "../../src/components/IdeTerminal";
 import PortfolioIDE, { IdeExplorerPanel, IdeHeaderPanel } from "../../src/components/PortfolioIDE";
 import { Command, CommandItem, CommandList } from "../../src/components/ui/command";
 import { LazySection } from "../../src/components/ui/LazySection";
 import { ProjectDetails } from "../../src/components/Projects";
+import Skills from "../../src/components/Skills";
 import { AboutSkeleton, SpatialIDESkeleton } from "../../src/components/ui/skeletons";
-import { SpotlightCard } from "../../src/components/ui/spotlight-card";
 import { GitHubContributions } from "../../src/components/ui/github-contributions";
 import { ErrorBoundary } from "../../src/components/ErrorBoundary";
 import { MotionProvider } from "../../src/lib/motion";
@@ -169,6 +170,18 @@ describe("React component & hook white-box tests", () => {
     ).toHaveAttribute("href", "https://example.com/");
   });
 
+  it("Skills keys report which projects use the pressed skill", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Skills embedded />);
+
+    await user.click(screen.getByRole("button", { name: "Redis" }));
+    expect(container).toHaveTextContent(/grep -r "Redis".*used in Stylenome/);
+
+    await user.click(screen.getByRole("button", { name: "Pandas" }));
+    expect(container).toHaveTextContent(/grep -r "Pandas".*no match/);
+    expect(container).not.toHaveTextContent(/used in Stylenome/);
+  });
+
   it("GitHubContributions renders 371 cells with ONE delegated tooltip on hover", async () => {
     const contributions = Array.from({ length: 371 }, (_, idx) => {
       const d = new Date(Date.UTC(2025, 0, 1 + idx));
@@ -210,18 +223,6 @@ describe("React component & hook white-box tests", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("SpotlightCard handles mouse enter/move cleanly without crashing", () => {
-    render(
-      <SpotlightCard data-testid="card">
-        <span>Card Body</span>
-      </SpotlightCard>,
-    );
-    const card = screen.getByTestId("card");
-    fireEvent.mouseEnter(card, { clientX: 20, clientY: 30 });
-    fireEvent.mouseMove(card, { clientX: 50, clientY: 60 });
-    expect(screen.getByText("Card Body")).toBeInTheDocument();
-  });
-
   it("useActivityData & useTotalCommits deduplicate requests and fall back safely on network failure", async () => {
     vi.resetModules();
     const fetchMock = vi.fn().mockRejectedValue(new Error("Offline"));
@@ -255,6 +256,7 @@ describe("React component & hook white-box tests", () => {
     );
 
     render(
+      <MemoryRouter>
       <MotionProvider>
         <PortfolioIDE
           activeFile="about"
@@ -267,7 +269,8 @@ describe("React component & hook white-box tests", () => {
           onSearchClick={vi.fn()}
           onScrollTop={vi.fn()}
         />
-      </MotionProvider>,
+      </MotionProvider>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -276,7 +279,7 @@ describe("React component & hook white-box tests", () => {
     expect(screen.getByText("UTF-8")).toBeInTheDocument();
   });
 
-  it("uses straight left accent borders without left-corner rounding on explorer and command items", () => {
+  it("uses a straight left accent border on explorer items and a filled row on command items", () => {
     render(
       <>
         <IdeExplorerPanel activeFile="about" onOpenFile={vi.fn()} />
@@ -294,8 +297,8 @@ describe("React component & hook white-box tests", () => {
     expect(activeExplorerBtn.className).not.toContain("rounded-md");
 
     const cmdItem = screen.getByText("Test Item").closest("[data-slot='command-item']")!;
-    expect(cmdItem.className).toContain("rounded-l-none");
-    expect(cmdItem.className).toContain("border-l-2");
+    expect(cmdItem.className).toContain("menu-row");
+    expect(cmdItem.className).not.toContain("border-l-2");
   });
 
   it("ErrorBoundary records lastError in sessionStorage and redirects to /500", () => {

@@ -124,12 +124,12 @@ describe("CSS 3D mobile scenes", () => {
   });
 
   it.each([
-    ["about", "// COMMIT TELEMETRY"],
-    ["skills", "// 4-LAYER STACK"],
-    ["contact", "// DEPLOYMENT RELAY"],
+    ["about", "Orbit"],
+    ["skills", "Stack layers"],
+    ["contact", "Relay"],
   ] as const)("renders the %s emblem without a WebGL canvas", (section, label) => {
     const { container } = render(
-      <SectionEmblem section={section} label={label} caption="caption" />,
+      <SectionEmblem section={section} label={label} />,
     );
     expect(
       screen.getByRole("img", { name: `${label} 3D element. Drag to orbit` }),
