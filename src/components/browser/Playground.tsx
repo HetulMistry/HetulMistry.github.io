@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CodeXml, Download, FileCode2, Monitor, RotateCcw, ScanEye, Smartphone, X } from "lucide-react";
 import { setDevice, setPlaygroundTool, type BrowserTab } from "@/lib/ide/browserStore";
 import { highlight, type TokenKind } from "@/lib/ide/highlight";
@@ -10,10 +10,11 @@ import inspector from "./lens.js?raw";
 // No server writes or automatic execution of saved scripts on a later visit.
 let draft = starter;
 
-const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'";
+// This document has its own policy, so the page's strict one does not apply to it.
+const FRAME_URL = "/playground-frame.html";
 
 function preview(source: string) {
-  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">
+  return `<!doctype html><meta charset="utf-8">
 <script>${inspector}</script>${source.replace(/^\s*<!doctype html>/i, "")}`;
 }
 
@@ -147,7 +148,6 @@ export default function Playground({ tab }: { tab: BrowserTab }) {
   const phone = tab.device === "phone";
   const frame = useRef<HTMLIFrameElement>(null);
   const [source, setSource] = useState(draft);
-  const [documentText, setDocumentText] = useState(() => preview(draft));
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const pending = useRef<number | undefined>(undefined);
@@ -157,9 +157,22 @@ export default function Playground({ tab }: { tab: BrowserTab }) {
     setSource(next);
     setConfirmReset(false);
     window.clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => setDocumentText(preview(draft)), 300);
+    pending.current = window.setTimeout(() => {
+      // A fresh document asks for the source again, so old scripts never linger.
+      if (frame.current) frame.current.src = FRAME_URL;
+    }, 300);
   }
   useEffect(() => () => window.clearTimeout(pending.current), []);
+
+  useLayoutEffect(() => {
+    const onReady = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow || event.origin !== "null" ||
+          event.data?.type !== "ide:ready") return;
+      frame.current?.contentWindow?.postMessage({ type: "ide:render", html: preview(draft) }, "*");
+    };
+    window.addEventListener("message", onReady);
+    return () => window.removeEventListener("message", onReady);
+  }, []);
 
   function editToken(next: string, name: string, value: string) {
     draft = next;
@@ -230,7 +243,7 @@ export default function Playground({ tab }: { tab: BrowserTab }) {
           title="Workspace index.html"
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
-          srcDoc={documentText}
+          src={FRAME_URL}
           onLoad={() => frame.current?.contentWindow?.postMessage({ type: "ide:inspect", enabled: inspecting }, "*")}
         />
       </div>

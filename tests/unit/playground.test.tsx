@@ -34,12 +34,24 @@ describe("IDE browser playground", () => {
     render(<BrowserPanel />);
     const editor = screen.getByLabelText("Edit index.html") as HTMLTextAreaElement;
     const initial = editor.value;
-    const frame = screen.getByTitle("Workspace index.html");
+    const frame = screen.getByTitle("Workspace index.html") as HTMLIFrameElement;
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
-    expect(frame.getAttribute("srcdoc")).toContain("default-src 'none'");
+    expect(frame).toHaveAttribute("src", "/playground-frame.html");
+    const post = vi.spyOn(frame.contentWindow!, "postMessage").mockImplementation(() => {});
+    const ready = (origin: string) => fireEvent(window, new MessageEvent("message", {
+      data: { type: "ide:ready" }, origin, source: frame.contentWindow,
+    }));
+    // Only the sandboxed document, which has an opaque origin, gets the source.
+    ready("https://example.com");
+    expect(post).not.toHaveBeenCalled();
     const edited = initial.replace("<h1>Orbit</h1>", "<h1>Demo</h1>");
     fireEvent.change(editor, { target: { value: edited } });
-    await waitFor(() => expect(frame.getAttribute("srcdoc")).toContain("<h1>Demo</h1>"));
+    const reload = vi.spyOn(frame, "src", "set").mockImplementation(() => {});
+    await waitFor(() => expect(reload).toHaveBeenCalledWith("/playground-frame.html"));
+    ready("null");
+    expect(post).toHaveBeenCalledWith(
+      { type: "ide:render", html: expect.stringContaining("<h1>Demo</h1>") }, "*",
+    );
     expect(document.querySelector("h1")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Token Lens" }));

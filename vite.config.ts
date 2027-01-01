@@ -14,6 +14,7 @@ import {
 import { handleBrowserPageRequest } from "./api/_lib/browser";
 import { loadBrowserPolicy } from "./api/_lib/browserPolicy";
 import { createBrowserServer } from "./server/browser/server";
+import vercelConfig from "./vercel.json" with { type: "json" };
 
 function consoleApiPlugin(env: Record<string, string | undefined>): Plugin {
   const mode = env.CONSOLE_SYNC_MODE === "github" ? "github" : "local";
@@ -62,9 +63,31 @@ function browserApiPlugin(): Plugin {
   };
 }
 
+/** Sends the headers from vercel.json in `vite preview`, so tests run under the real policy. */
+function vercelHeadersPlugin(): Plugin {
+  const rules = vercelConfig.headers.map(({ source, headers }) => ({
+    pattern: new RegExp(`^${source}$`),
+    headers,
+  }));
+  return {
+    name: "vercel-headers",
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split("?")[0] ?? "/";
+        for (const { pattern, headers } of rules) {
+          if (pattern.test(pathname)) headers.forEach(({ key, value }) => res.setHeader(key, value));
+        }
+        next();
+      });
+    },
+  };
+}
+
 /**
- * Lets the page frame the owner's projects and nothing else. The visitor's
- * browser enforces it, also when a link inside a framed project leads away.
+ * Lets the page frame the owner's projects and the playground, nothing else. The
+ * visitor's browser enforces it, also when a link inside a framed project leads
+ * away. The rest of the policy is in vercel.json, where every page except
+ * playground-frame.html also refuses to be framed.
  */
 function frameGuardPlugin(): Plugin {
   return {
@@ -80,7 +103,7 @@ function frameGuardPlugin(): Plugin {
           injectTo: "head-prepend",
           attrs: {
             "http-equiv": "Content-Security-Policy",
-            content: `frame-src ${sources.join(" ") || "'none'"}`,
+            content: `frame-src ${["'self'", ...sources].join(" ")}`,
           },
         },
       ];
@@ -202,6 +225,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       consoleApiPlugin(env),
+      vercelHeadersPlugin(),
       browserApiPlugin(),
       frameGuardPlugin(),
       seoPagesPlugin(),

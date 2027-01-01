@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Playground</title>
+<script>
+  // Runs the IDE playground's editable page. It is a separate document because a
+  // srcdoc frame inherits the site's Content-Security-Policy, which blocks inline
+  // scripts. This one allows them, but has an opaque origin and no network access.
+  if (parent !== window && origin === "null") {
+    addEventListener("message", (event) => {
+      if (event.source !== parent || event.data?.type !== "ide:render") return;
+      document.open();
+      document.write(event.data.html);
+      document.close();
+    });
+    parent.postMessage({ type: "ide:ready" }, "*");
+  }
+</script>
